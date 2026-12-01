@@ -1,2 +1,2 @@
 # snabb
-A service providing app
+futuristic technology-driven mobility brand
