@@ -1,7 +1,7 @@
 function Navbar() {
   return (
     <nav className="navbar">
-      <h2>Snabb.</h2>
+      <h2 className="logo">Snabb.</h2>
 
       <div className="nav-links">
         <a href="#">Home</a>
