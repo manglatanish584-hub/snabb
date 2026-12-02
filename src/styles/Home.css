@@ -37,8 +37,17 @@
   border-radius: 8px;
   font-size: 20px;
   font-family: Arial, sans-serif;
-  background: #fbfafa;
-  color: #05020200;
+  background: #ffffff;
+  color: #111111;
+}
+
+.booking-box input::placeholder {
+  color: #777777;
+}
+
+.booking-box input:focus {
+  outline: none;
+  border: 1px solid #111111;
 }
 
 .booking-box button {
@@ -50,4 +59,56 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 16px;
+}
+
+.rides-section {
+  margin-top : 10px;
+}
+
+.rides-section h2 {
+  margin-bottom : 20px;
+}
+
+.ride-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  margin-bottom: 12px;
+  border: 1px solid #7f7a7a;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.ride-card:hover {
+  border-color: #111;
+}
+
+.ride-card.selected {
+  border: 2px solid #111;
+  background: #f5f5f5;
+}
+
+.ride-card p {
+  color: #666;
+  margin-top: 5px;
+}
+
+
+.book-button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 15px;
+  background: #000;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.book-button:hover {
+  background: #333;
 }
