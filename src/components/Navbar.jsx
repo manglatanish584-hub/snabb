@@ -1,12 +1,14 @@
+
+import { Link } from "react-router-dom";
+
 function Navbar() {
   return (
     <nav className="navbar">
       <h2 className="logo">Snabb.</h2>
 
       <div className="nav-links">
-        <a href="#">Home</a>
-        <a href="#">About</a>
-        <a href="#">Login</a>
+        <Link to="/">Home</Link>
+        <Link to="/login">Login</Link>
       </div>
     </nav>
   );

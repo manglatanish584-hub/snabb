@@ -1,12 +1,21 @@
-import Navbar from "./components/Navbar.jsx";
-import Home from "./pages/Home.jsx";
+import { useState } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import Navbar from "./components/Navbar";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = 
   return (
-    <>
+    <BrowserRouter>
       <Navbar />
-      <Home />
-    </>
+
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

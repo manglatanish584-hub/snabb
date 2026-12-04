@@ -4,6 +4,7 @@ import Ridecard from "../components/Ridecard";
 import "../styles/Home.css";
 
 function Home() {
+  const [bookingDone, setBookingDone] = useState(false);
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
   const [selectedRide, setSelectedRide] = useState("Auto");
@@ -30,6 +31,8 @@ function Home() {
       return;
     }
 
+    setBookingDone(true);
+
     alert(
       `Your ${selectedRide} ride is booked successfully!
     Pickup: ${pickup}
@@ -44,6 +47,22 @@ function Home() {
 
       <div className="booking-box">
         <h2>Book Your Ride</h2>
+
+        {bookingDone &&
+          <div className="booking-success">
+            <h2>Booking Confirmed!</h2>
+            <p>Ride: {selectedRide}</p>
+            <p>Pickup: {pickup}</p>
+            <p>Drop: {drop}</p>
+            <button onClick={() => {
+              setBookingDone(false);
+              setPickup("");
+              setDrop("");
+            }}>
+              Book Another Ride
+            </button>
+          </div>
+        } 
 
         <input
           type="text"
