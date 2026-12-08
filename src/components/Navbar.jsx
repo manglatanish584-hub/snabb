@@ -4,7 +4,9 @@ import "../styles/Navbar.css";
 function Navbar() {
   return (
     <nav className="navbar">
-      <h2 className="logo">Snabb.</h2>
+      <h2 className="logo">
+        Snabb<span>.</span>
+      </h2>
 
       <div className="nav-links">
         <Link to="/">Home</Link>

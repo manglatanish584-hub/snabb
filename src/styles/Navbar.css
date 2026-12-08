@@ -61,3 +61,165 @@
 .nav-links a:hover {
   color: #087cf0;
 }
+
+.nav-links button {
+  background: #06b6d4;
+  color: #ffffff;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.nav-links button:hover{
+  background: #0891b2;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .navbar {
+      padding: 15px 20px;
+  }
+
+  .logo {
+    font-size : 24px;
+  }
+
+  .nav-links {
+    gap: 15px;
+  }
+
+  .nav-links a {
+    font-size: 14px;
+  }
+}
+
+
+
+/* Final Navbar Theme */
+
+.navbar {
+  background: #0b1424;
+  border-bottom: 1px solid #26364b;
+  padding: 18px 45px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.logo {
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.nav-links a {
+  color: #cbd5e1;
+  transition: color 0.3s ease;
+}
+
+.nav-links a:hover {
+  color: #06b6d4;
+}
+.logo span {
+  color: #06b6d4;
+}
+
+
+/* Fix Navbar Links */
+
+.navbar .nav-links a {
+  color: #cbd5e1 !important;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 8px 0;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.navbar .nav-links a:hover {
+  color: #06b6d4 !important;
+}
+
+/* Premium Navbar Styling */
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: linear-gradient(135deg, #0b1424, #14243d);
+  padding: 20px 55px;
+  border-bottom: 1px solid rgba(6, 182, 212, 0.25);
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.25);
+}
+
+/* Logo styling */
+.logo {
+  font-size: 32px;
+  letter-spacing: -1.5px;
+  transition: transform 0.3s ease;
+}
+
+.logo:hover {
+  transform: scale(1.05);
+}
+
+.logo span {
+  color: #06b6d4;
+  text-shadow: 0 0 12px rgba(6, 182, 212, 0.7);
+}
+
+/* Navigation links */
+.nav-links {
+  gap: 18px;
+}
+
+.nav-links a {
+  position: relative;
+  padding: 10px 16px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  transition: all 0.3s ease;
+}
+
+/* Hover effect */
+.nav-links a:hover {
+  color: #ffffff !important;
+  background: rgba(6, 182, 212, 0.12);
+  transform: translateY(-2px);
+}
+
+/* Cyan underline */
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 16px;
+  width: 0;
+  height: 2px;
+  background: #06b6d4;
+  transition: width 0.3s ease;
+}
+
+.nav-links a:hover::after {
+  width: calc(100% - 32px);
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 15px 20px;
+  }
+
+  .nav-links {
+    gap: 5px;
+  }
+
+  .nav-links a {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
