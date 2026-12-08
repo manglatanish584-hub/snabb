@@ -126,3 +126,13 @@
 .booking-success h2 {
   color: green;
 }
+
+
+.booking-box,
+.ride-card,
+.history-card,
+.login-box {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+}
