@@ -1,8 +1,33 @@
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { MapPin, Navigation, Bike, CarFront, Truck, CheckCircle2, X, ArrowRight } from "lucide-react";
 
-import { useState } from "react";
-import Ridecard from "../components/Ridecard";
-import "../styles/Home.css";
+// --- RideCard Component (Inline instead of separate file) ---
+const Ridecard = ({ name, price, time, selected, onClick, icon }) => {
+  return (
+    <motion.div
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      className={`cursor-pointer p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${
+        selected 
+          ? "bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.2)]" 
+          : "bg-black/20 border-white/10 hover:bg-white/5"
+      }`}
+    >
+      <div className={`p-3 rounded-full ${selected ? "bg-cyan-400 text-black" : "bg-white/10 text-gray-300"}`}>
+        {icon}
+      </div>
+      <div className="text-center">
+        <h3 className="font-bold text-white">{name}</h3>
+        <p className="text-xs text-gray-400">{time}</p>
+        <p className="text-sm font-semibold text-cyan-300 mt-1">₹{price}</p>
+      </div>
+    </motion.div>
+  );
+};
 
+// --- Main Home Component ---
 function Home() {
   const [bookingDone, setBookingDone] = useState(false);
   const [pickup, setPickup] = useState("");
@@ -11,9 +36,9 @@ function Home() {
   const [showRides, setShowRides] = useState(false);
 
   const rides = [
-    { name: "Bike", price: 50, time: "5 min away" },
-    { name: "Auto", price: 100, time: "8 min away" },
-    { name: "Cab", price: 180, time: "10 min away" },
+    { name: "Bike", price: 50, time: "5 min away", icon: <Bike size={24} /> },
+    { name: "Auto", price: 100, time: "8 min away", icon: <Truck size={24} /> }, // Using Truck as a proxy for Auto
+    { name: "Cab", price: 180, time: "10 min away", icon: <CarFront size={24} /> },
   ];
 
   const handleSeeRides = () => {
@@ -21,7 +46,6 @@ function Home() {
       alert("Please enter pickup and drop location");
       return;
     }
-
     setShowRides(true);
   };
 
@@ -30,85 +54,201 @@ function Home() {
       alert("Please enter pickup and drop location");
       return;
     }
-
     setBookingDone(true);
+  };
 
-    alert(
-      `Your ${selectedRide} ride is booked successfully!
-    Pickup: ${pickup}
-    Drop: ${drop}`
-    );
+  const resetBooking = () => {
+    setBookingDone(false);
+    setPickup("");
+    setDrop("");
+    setShowRides(false);
   };
 
   return (
-    <div className="home-container">
-      <h1>Book Your Ride</h1>
-      <p>Travel anywhere with Snabb.</p>
+    <div className="min-h-screen w-full bg-[#050a14] relative overflow-hidden flex flex-col font-sans">
+      
+      {/* Background Ambient Glows */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-500/20 rounded-full blur-[120px] pointer-events-none"></div>
 
-      <div className="booking-box">
-        <h2>Book Your Ride</h2>
+      {/* Navbar */}
+      <nav className="w-full p-6 relative z-10 flex justify-between items-center">
+        <h1 className="text-2xl font-black text-white tracking-tighter">
+          Snabb<span className="text-cyan-400">.</span>
+        </h1>
+        <div className="text-sm text-gray-300 bg-white/5 border border-white/10 px-4 py-2 rounded-full backdrop-blur-md">
+          Hi, User 👋
+        </div>
+      </nav>
 
-        {bookingDone &&
-          <div className="booking-success">
-            <h2>Booking Confirmed!</h2>
-            <p>Ride: {selectedRide}</p>
-            <p>Pickup: {pickup}</p>
-            <p>Drop: {drop}</p>
-            <button onClick={() => {
-              setBookingDone(false);
-              setPickup("");
-              setDrop("");
-            }}>
-              Book Another Ride
-            </button>
+      {/* Main Content Area */}
+      <div className="flex-1 flex items-center justify-center p-4 relative z-10">
+        
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-lg bg-white/[0.03] backdrop-blur-[30px] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] relative overflow-hidden"
+        >
+          {/* Top Glare Effect */}
+          <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
+
+          {/* Header Text */}
+          <div className="text-center mb-8 relative z-10">
+            <h1 className="text-3xl font-bold text-white mb-2">Book Your Ride</h1>
+            <p className="text-gray-400 text-sm">Travel anywhere with Snabb, safely and quickly.</p>
           </div>
-        } 
 
-        <input
-          type="text"
-          placeholder="Enter pickup location"
-          value={pickup}
-          onChange={(e) => {
-            setPickup(e.target.value);
-            setShowRides(false);
-          }}
-        />
-
-        <input
-          type="text"
-          placeholder="Enter drop location"
-          value={drop}
-          onChange={(e) => {
-            setDrop(e.target.value);
-            setShowRides(false);
-          }}
-        />
-
-        <button className="book-button" onClick={handleSeeRides}>
-          See Rides
-        </button>
-
-        {showRides && (
-          <div className="rides-section">
-            <h2>Choose Your Ride</h2>
-
-            {rides.map((ride) => (
-              <Ridecard
-                key={ride.name}
-                name={ride.name}
-                price={ride.price}
-                time={ride.time}
-                selected={selectedRide === ride.name}
-                onClick={() => setSelectedRide(ride.name)}
+          {/* Input Fields */}
+          <div className="space-y-4 relative z-10">
+            
+            {/* Pickup Input */}
+            <div className="relative group">
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+                <div className="w-3 h-3 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.6)]"></div>
+                <div className="w-0.5 h-6 bg-gray-600"></div>
+              </div>
+              <input
+                type="text"
+                placeholder="Enter pickup location"
+                value={pickup}
+                onChange={(e) => {
+                  setPickup(e.target.value);
+                  setShowRides(false);
+                }}
+                className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/50 transition-all duration-300"
               />
-            ))}
+            </div>
 
-            <button className="book-button" onClick={handleBooking}>
-              Book Ride
-            </button>
+            {/* Drop Input */}
+            <div className="relative group">
+              <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                <div className="w-3 h-3 bg-red-500 rounded-sm shadow-[0_0_10px_rgba(239,68,68,0.6)]"></div>
+              </div>
+              <input
+                type="text"
+                placeholder="Enter drop location"
+                value={drop}
+                onChange={(e) => {
+                  setDrop(e.target.value);
+                  setShowRides(false);
+                }}
+                className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/50 transition-all duration-300"
+              />
+            </div>
+
+            {/* See Rides Button */}
+            {!showRides && (
+              <motion.button 
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleSeeRides}
+                className="w-full mt-2 bg-white text-black font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-gray-200 transition-colors"
+              >
+                See Available Rides <ArrowRight size={18} />
+              </motion.button>
+            )}
           </div>
-        )}
+
+          {/* Rides Section with Animation */}
+          <AnimatePresence>
+            {showRides && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 24 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                className="overflow-hidden relative z-10"
+              >
+                <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Navigation size={18} className="text-cyan-400"/> Choose Your Ride
+                </h2>
+
+                <div className="grid grid-cols-3 gap-3 mb-6">
+                  {rides.map((ride) => (
+                    <Ridecard
+                      key={ride.name}
+                      name={ride.name}
+                      price={ride.price}
+                      time={ride.time}
+                      icon={ride.icon}
+                      selected={selectedRide === ride.name}
+                      onClick={() => setSelectedRide(ride.name)}
+                    />
+                  ))}
+                </div>
+
+                <motion.button 
+                  whileHover={{ scale: 1.01, boxShadow: "0 0 20px rgba(34,211,238,0.4)" }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleBooking}
+                  className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#0a1120] font-bold py-4 rounded-xl flex items-center justify-center transition-all"
+                >
+                  Confirm {selectedRide} Booking
+                </motion.button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+        </motion.div>
       </div>
+
+      {/* Success Modal (Replaces ugly alert) */}
+      <AnimatePresence>
+        {bookingDone && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              className="bg-[#0a1120] border border-white/10 p-8 rounded-3xl w-full max-w-sm relative shadow-2xl text-center"
+            >
+              <button 
+                onClick={resetBooking}
+                className="absolute top-4 right-4 text-gray-400 hover:text-white bg-white/5 p-2 rounded-full"
+              >
+                <X size={16} />
+              </button>
+
+              <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle2 size={40} className="text-green-400" />
+              </div>
+              
+              <h2 className="text-2xl font-bold text-white mb-2">Booking Confirmed!</h2>
+              <p className="text-gray-400 text-sm mb-6">Your {selectedRide} is on the way.</p>
+              
+              <div className="bg-black/30 rounded-xl p-4 text-left space-y-3 mb-6 border border-white/5">
+                <div className="flex items-start gap-3">
+                  <div className="w-2 h-2 bg-green-500 rounded-full mt-1.5"></div>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider">Pickup</p>
+                    <p className="text-sm text-white font-medium">{pickup}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-2 h-2 bg-red-500 rounded-sm mt-1.5"></div>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider">Drop</p>
+                    <p className="text-sm text-white font-medium">{drop}</p>
+                  </div>
+                </div>
+              </div>
+
+              <button 
+                onClick={resetBooking}
+                className="w-full bg-white text-black font-bold py-3 rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Book Another Ride
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
     </div>
   );
 }
