@@ -82,115 +82,202 @@ function Home() {
       </nav>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex items-center justify-center p-4 relative z-10">
-        
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-lg bg-white/[0.03] backdrop-blur-[30px] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] relative overflow-hidden"
-        >
-          {/* Top Glare Effect */}
-          <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
 
-          {/* Header Text */}
-          <div className="text-center mb-8 relative z-10">
-            <h1 className="text-3xl font-bold text-white mb-2">Book Your Ride</h1>
-            <p className="text-gray-400 text-sm">Travel anywhere with Snabb, safely and quickly.</p>
-          </div>
+      {/* Main Content Area - Hero Section */}
+      <div className="flex-1 relative z-10 flex items-center justify-center px-5 py-16 lg:py-24">
 
-          {/* Input Fields */}
-          <div className="space-y-4 relative z-10">
-            
-            {/* Pickup Input */}
-            <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
-                <div className="w-3 h-3 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.6)]"></div>
-                <div className="w-0.5 h-6 bg-gray-600"></div>
-              </div>
-              <input
-                type="text"
-                placeholder="Enter pickup location"
-                value={pickup}
-                onChange={(e) => {
-                  setPickup(e.target.value);
-                  setShowRides(false);
-                }}
-                className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/50 transition-all duration-300"
-              />
+        {/* Decorative City Road Background */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+
+          <div className="absolute top-10 right-[-10%] w-[70%] h-40 border border-cyan-400/20 rounded-full rotate-[-18deg]"></div>
+
+          <div className="absolute top-32 right-[-5%] w-[65%] h-40 border border-blue-400/20 rounded-full rotate-[-18deg]"></div>
+
+          <div className="absolute bottom-10 right-[-10%] w-[75%] h-48 border border-cyan-400/20 rounded-full rotate-[-18deg]"></div>
+
+          {/* Moving Cars */}
+          <motion.div
+            animate={{ x: [0, 100, 0] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+            className="absolute top-[25%] right-[15%] text-cyan-400/50"
+          >
+            <CarFront size={48} />
+          </motion.div>
+
+          <motion.div
+            animate={{ x: [100, 0, 100] }}
+            transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+            className="absolute bottom-[20%] right-[25%] text-blue-400/50"
+          >
+            <CarFront size={55} />
+          </motion.div>
+
+        </div>
+
+        <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
+
+          {/* Left Side - Hero Text */}
+          <motion.div
+            initial={{ opacity: 0, x: -40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7 }}
+            className="text-center lg:text-left"
+          >
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-sm font-semibold mb-6">
+              <MapPin size={16} />
+              YOUR CITY, YOUR RIDE
+            </span>
+
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tight">
+              Move faster.
+              <span className="block text-cyan-400">
+                Live better.
+              </span>
+            </h1>
+
+            <p className="text-gray-400 text-lg mt-6 max-w-lg mx-auto lg:mx-0 leading-relaxed">
+              Your journey starts with Snabb. Book your ride in seconds and travel comfortably.
+            </p>
+
+            {/* Feature Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-10">
+
+              {[
+                ["⚡", "Quick Booking"],
+                ["🛡️", "Safe Rides"],
+                ["💳", "Affordable"],
+                ["◷", "Save Time"]
+              ].map(([icon, title]) => (
+                <div key={title} className="bg-white/[0.04] border border-white/10 rounded-xl p-3 text-center backdrop-blur-md">
+                  <div className="text-2xl mb-2">{icon}</div>
+                  <p className="text-white text-xs font-semibold">{title}</p>
+                </div>
+              ))}
+
             </div>
+          </motion.div>
 
-            {/* Drop Input */}
-            <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2">
-                <div className="w-3 h-3 bg-red-500 rounded-sm shadow-[0_0_10px_rgba(239,68,68,0.6)]"></div>
-              </div>
-              <input
-                type="text"
-                placeholder="Enter drop location"
-                value={drop}
-                onChange={(e) => {
-                  setDrop(e.target.value);
-                  setShowRides(false);
-                }}
-                className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/50 transition-all duration-300"
-              />
-            </div>
+          {/* Right Side - Existing Booking Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="w-full max-w-lg mx-auto"
+          >
 
-            {/* See Rides Button */}
-            {!showRides && (
-              <motion.button 
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleSeeRides}
-                className="w-full mt-2 bg-white text-black font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-gray-200 transition-colors"
-              >
-                See Available Rides <ArrowRight size={18} />
-              </motion.button>
-            )}
-          </div>
+            <div className="bg-white/[0.06] backdrop-blur-[30px] border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
 
-          {/* Rides Section with Animation */}
-          <AnimatePresence>
-            {showRides && (
-              <motion.div 
-                initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, height: "auto", marginTop: 24 }}
-                exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                className="overflow-hidden relative z-10"
-              >
-                <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                  <Navigation size={18} className="text-cyan-400"/> Choose Your Ride
+              <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
+
+              {/* Header Text */}
+              <div className="mb-8 relative z-10">
+                <h2 className="text-3xl font-bold text-white mb-2">
+                  Book Your Ride
                 </h2>
+                <p className="text-gray-400 text-sm">
+                  Where would you like to go today?
+                </p>
+              </div>
 
-                <div className="grid grid-cols-3 gap-3 mb-6">
-                  {rides.map((ride) => (
-                    <Ridecard
-                      key={ride.name}
-                      name={ride.name}
-                      price={ride.price}
-                      time={ride.time}
-                      icon={ride.icon}
-                      selected={selectedRide === ride.name}
-                      onClick={() => setSelectedRide(ride.name)}
-                    />
-                  ))}
+              {/* Input Fields */}
+              <div className="space-y-4 relative z-10">
+
+                {/* Pickup Input */}
+                <div className="relative">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                    <div className="w-0.5 h-6 bg-gray-600"></div>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="Enter pickup location"
+                    value={pickup}
+                    onChange={(e) => {
+                      setPickup(e.target.value);
+                      setShowRides(false);
+                    }}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400 transition-all"
+                  />
                 </div>
 
-                <motion.button 
-                  whileHover={{ scale: 1.01, boxShadow: "0 0 20px rgba(34,211,238,0.4)" }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleBooking}
-                  className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#0a1120] font-bold py-4 rounded-xl flex items-center justify-center transition-all"
-                >
-                  Confirm {selectedRide} Booking
-                </motion.button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                {/* Drop Input */}
+                <div className="relative">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                    <div className="w-3 h-3 bg-red-500 rounded-sm"></div>
+                  </div>
 
-        </motion.div>
+                  <input
+                    type="text"
+                    placeholder="Enter drop location"
+                    value={drop}
+                    onChange={(e) => {
+                      setDrop(e.target.value);
+                      setShowRides(false);
+                    }}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400 transition-all"
+                  />
+                </div>
+
+                {!showRides && (
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleSeeRides}
+                    className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#07111f] font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                  >
+                    Find a Ride <ArrowRight size={18} />
+                  </motion.button>
+                )}
+
+              </div>
+
+              {/* Existing Ride Selection */}
+              <AnimatePresence>
+                {showRides && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                    animate={{ opacity: 1, height: "auto", marginTop: 24 }}
+                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                    className="overflow-hidden relative z-10"
+                  >
+                    <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                      <Navigation size={18} className="text-cyan-400" />
+                      Choose Your Ride
+                    </h2>
+
+                    <div className="grid grid-cols-3 gap-3 mb-6">
+                      {rides.map((ride) => (
+                        <Ridecard
+                          key={ride.name}
+                          name={ride.name}
+                          price={ride.price}
+                          time={ride.time}
+                          icon={ride.icon}
+                          selected={selectedRide === ride.name}
+                          onClick={() => setSelectedRide(ride.name)}
+                        />
+                      ))}
+                    </div>
+
+                    <motion.button
+                      whileHover={{ scale: 1.01 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleBooking}
+                      className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#0a1120] font-bold py-4 rounded-xl"
+                    >
+                      Confirm {selectedRide} Booking
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+            </div>
+          </motion.div>
+
+        </div>
       </div>
+
 
       {/* Success Modal (Replaces ugly alert) */}
       <AnimatePresence>
