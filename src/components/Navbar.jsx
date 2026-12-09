@@ -11,6 +11,7 @@ function Navbar() {
       <div className="nav-links">
         <Link to="/">Home</Link>
         <Link to="/login">Login</Link>
+        <Link to="/my-rides">My Rides</Link>
       </div>
     </nav>
   );
