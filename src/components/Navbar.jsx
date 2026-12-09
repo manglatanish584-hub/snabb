@@ -9,7 +9,17 @@ function Navbar() {
       </h2>
 
       <div className="nav-links">
-        <Link to="/">Home</Link>
+        <Link
+          to="/"
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: "smooth",
+            })
+          }
+        >
+          Home
+        </Link>
         <Link to="/login">Login</Link>
         <Link to="/my-rides">My Rides</Link>
       </div>

@@ -1,11 +1,12 @@
+import { useEffect, useState } from "react";
 
-import { useState } from "react";
 import {
   MapContainer,
   TileLayer,
   CircleMarker,
   Popup,
   useMapEvents,
+  useMap,
 } from "react-leaflet";
 
 function MapClickHandler({ onMapClick }) {
@@ -14,6 +15,31 @@ function MapClickHandler({ onMapClick }) {
       onMapClick(event.latlng);
     },
   });
+
+  return null;
+}
+
+function MapResizeFix() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+
+    observer.observe(container);
+
+    const frame = requestAnimationFrame(() => {
+      map.invalidateSize();
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [map]);
 
   return null;
 }
@@ -74,6 +100,9 @@ function LiveMap() {
         scrollWheelZoom={true}
         className="w-full h-[420px]"
       >
+
+        <MapResizeFix />
+        
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
