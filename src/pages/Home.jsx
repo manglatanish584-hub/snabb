@@ -1,411 +1,665 @@
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  MapPin,
-  Navigation,
-  Bike,
-  CarFront,
-  Truck,
-  CheckCircle2,
-  X,
-  ArrowRight,
+  MapPin, Navigation, Bike, CarFront, Truck,
+  ArrowRight, ArrowDownUp, Clock3, ShieldCheck,
+  Wallet, CreditCard, Banknote, LocateFixed,
+  Search, ChevronRight, X, CheckCircle2,
+  Route, Zap, Star, Headphones
 } from "lucide-react";
 
-import LiveMap from "../components/LiveMap";
+const RIDES = [
+  { id: "bike", name: "Bike", description: "Quick & affordable", price: 45, eta: "3–5 min", icon: Bike, tag: "Fastest" },
+  { id: "auto", name: "Auto", description: "Everyday comfort", price: 85, eta: "4–7 min", icon: Truck, tag: "Popular" },
+  { id: "mini", name: "Mini", description: "Affordable AC ride", price: 139, eta: "6–9 min", icon: CarFront },
+  { id: "premium", name: "Premium", description: "Travel in comfort", price: 219, eta: "8–12 min", icon: CarFront }
+];
 
-// Ride Card Component
-const Ridecard = ({ name, price, time, selected, onClick, icon }) => {
-  return (
-    <motion.div
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      className={`cursor-pointer p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${
-        selected
-          ? "bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.2)]"
-          : "bg-black/20 border-white/10 hover:bg-white/5"
-      }`}
-    >
-      <div
-        className={`p-3 rounded-full ${
-          selected
-            ? "bg-cyan-400 text-black"
-            : "bg-white/10 text-gray-300"
-        }`}
-      >
-        {icon}
-      </div>
+const PAYMENTS = [
+  { id: "cash", label: "Cash", icon: Banknote },
+  { id: "upi", label: "UPI", icon: Wallet },
+  { id: "card", label: "Card", icon: CreditCard }
+];
 
-      <div className="text-center">
-        <h3 className="font-bold text-white">{name}</h3>
-        <p className="text-xs text-gray-400">{time}</p>
-        <p className="text-sm font-semibold text-cyan-300 mt-1">
-          ₹{price}
-        </p>
-      </div>
-    </motion.div>
-  );
-};
-
-// Main Home Component
-function Home() {
-  const [bookingDone, setBookingDone] = useState(false);
+export default function Home() {
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
-  const [selectedRide, setSelectedRide] = useState("Auto");
-  const [showRides, setShowRides] = useState(false);
+  const [selectedRide, setSelectedRide] = useState("auto");
+  const [payment, setPayment] = useState("cash");
+  const [booking, setBooking] = useState(null);
+  const [rides, setRides] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
 
-  const rides = [
-    {
-      name: "Bike",
-      price: 50,
-      time: "5 min away",
-      icon: <Bike size={24} />,
-    },
-    {
-      name: "Auto",
-      price: 100,
-      time: "8 min away",
-      icon: <Truck size={24} />,
-    },
-    {
-      name: "Cab",
-      price: 180,
-      time: "10 min away",
-      icon: <CarFront size={24} />,
-    },
-  ];
+  const ride = RIDES.find(r => r.id === selectedRide) || RIDES[1];
 
-  const handleSeeRides = () => {
-    if (!pickup.trim() || !drop.trim()) {
-      alert("Please enter pickup and drop location");
+  const swapLocations = () => {
+    setPickup(drop);
+    setDrop(pickup);
+    setError("");
+  };
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      setError("Location services are not supported by this browser.");
       return;
     }
 
-    setShowRides(true);
+    setLocationLoading(true);
+    setError("");
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const { latitude, longitude } = position.coords;
+        setPickup(
+          `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
+        );
+        setLocationLoading(false);
+      },
+      () => {
+        setError("Location permission denied. Enter your pickup manually.");
+        setLocationLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const handleBooking = () => {
     if (!pickup.trim() || !drop.trim()) {
-      alert("Please enter pickup and drop location");
+      setError("Please enter both pickup and destination.");
       return;
     }
 
-    setBookingDone(true);
-  };
+    if (pickup.trim().toLowerCase() === drop.trim().toLowerCase()) {
+      setError("Pickup and destination cannot be the same.");
+      return;
+    }
 
-  const resetBooking = () => {
-    setBookingDone(false);
-    setPickup("");
-    setDrop("");
-    setShowRides(false);
+    setError("");
+    setLoading(true);
+
+    // Demo booking only. Connect your booking API here.
+    setTimeout(() => {
+      const newRide = {
+        id: "SNB-" + Date.now().toString().slice(-7),
+        pickup,
+        drop,
+        ride: ride.name,
+        price: ride.price,
+        payment: payment.toUpperCase(),
+        date: new Date().toLocaleString()
+      };
+
+      setRides(old => [newRide, ...old]);
+      setBooking(newRide);
+      setLoading(false);
+    }, 700);
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#050a14] relative overflow-hidden flex flex-col font-sans">
+    <main className="relative min-h-screen overflow-hidden bg-[#070B14] text-white">
 
-      {/* Background Ambient Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[120px] pointer-events-none"></div>
+      {/* Background effects */}
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-cyan-500/[0.08] blur-[150px]" />
+        <div className="absolute -bottom-40 -right-40 h-[550px] w-[550px] rounded-full bg-blue-600/[0.09] blur-[150px]" />
+      </div>
 
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-500/20 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="relative mx-auto max-w-[1450px] px-4 pb-12 pt-8 sm:px-8 lg:px-10">
 
-      {/* Hero Section */}
-      <section className="flex-1 relative z-10 flex items-center justify-center px-5 py-16 lg:py-24">
+        {/* Hero */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end"
+        >
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[2px] text-cyan-300">
+              <Zap size={13} /> Move smarter with Snabb
+            </div>
 
-        {/* Decorative City Road Background */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-
-          <div className="absolute top-10 right-[-10%] w-[70%] h-40 border border-cyan-400/20 rounded-full rotate-[-18deg]"></div>
-
-          <div className="absolute top-32 right-[-5%] w-[65%] h-40 border border-blue-400/20 rounded-full rotate-[-18deg]"></div>
-
-          <div className="absolute bottom-10 right-[-10%] w-[75%] h-48 border border-cyan-400/20 rounded-full rotate-[-18deg]"></div>
-
-          {/* Moving Cars */}
-          <motion.div
-            animate={{ x: [0, 100, 0] }}
-            transition={{
-              duration: 12,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-            className="absolute top-[25%] right-[15%] text-cyan-400/50"
-          >
-            <CarFront size={48} />
-          </motion.div>
-
-          <motion.div
-            animate={{ x: [100, 0, 100] }}
-            transition={{
-              duration: 15,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-            className="absolute bottom-[20%] right-[25%] text-blue-400/50"
-          >
-            <CarFront size={55} />
-          </motion.div>
-        </div>
-
-        <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
-
-          {/* Left Side - Hero Text */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7 }}
-            className="text-center lg:text-left"
-          >
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-sm font-semibold mb-6">
-              <MapPin size={16} />
-              YOUR CITY, YOUR RIDE
-            </span>
-
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tight">
-              Move faster.
-              <span className="block text-cyan-400">
-                Live better.
+            <h1 className="text-4xl font-black tracking-[-2px] sm:text-5xl lg:text-6xl">
+              Your city.
+              <br />
+              <span className="bg-gradient-to-r from-cyan-200 via-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                Your journey.
               </span>
             </h1>
 
-            <p className="text-gray-400 text-lg mt-6 max-w-lg mx-auto lg:mx-0 leading-relaxed">
-              Your journey starts with Snabb. Book your ride in seconds
-              and travel comfortably.
+            <p className="mt-4 max-w-lg text-sm leading-6 text-slate-400">
+              Book your next ride in seconds. Find a ride that
+              matches your plans, your comfort and your budget.
             </p>
+          </div>
 
-            {/* Feature Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-10">
-              {[
-                ["⚡", "Quick Booking"],
-                ["🛡️", "Safe Rides"],
-                ["💳", "Affordable"],
-                ["◷", "Save Time"],
-              ].map(([icon, title]) => (
-                <div
-                  key={title}
-                  className="bg-white/[0.04] border border-white/10 rounded-xl p-3 text-center backdrop-blur-md"
-                >
-                  <div className="text-2xl mb-2">{icon}</div>
-                  <p className="text-white text-xs font-semibold">
-                    {title}
-                  </p>
-                </div>
-              ))}
+          <div className="flex flex-wrap gap-3">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-3">
+              <div className="flex items-center gap-2 text-cyan-300">
+                <ShieldCheck size={16} />
+                <span className="text-xs font-bold">Safety first</span>
+              </div>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Designed for safer journeys
+              </p>
             </div>
-          </motion.div>
 
-          {/* Right Side - Booking Card */}
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-3">
+              <div className="flex items-center gap-2 text-cyan-300">
+                <Clock3 size={16} />
+                <span className="text-xs font-bold">Easy booking</span>
+              </div>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Simple ride selection
+              </p>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Booking and map */}
+        <section className="grid items-stretch gap-6 lg:grid-cols-[430px_minmax(0,1fr)]">
+
+          {/* LEFT: Booking panel */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="w-full max-w-lg mx-auto"
+            initial={{ opacity: 0, x: -25 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="relative overflow-hidden rounded-[28px] border border-white/[0.09] bg-[#111A29]/95 p-5 shadow-2xl backdrop-blur-2xl sm:p-7"
           >
-            <div className="bg-white/[0.06] backdrop-blur-[30px] border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-cyan-300/[0.06] to-transparent" />
 
-              <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
-
-              {/* Header */}
-              <div className="mb-8 relative z-10">
-                <h2 className="text-3xl font-bold text-white mb-2">
-                  Book Your Ride
-                </h2>
-
-                <p className="text-gray-400 text-sm">
-                  Where would you like to go today?
+            <div className="relative mb-7 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold">Book a ride</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Enter your trip details
                 </p>
               </div>
 
-              {/* Input Fields */}
-              <div className="space-y-4 relative z-10">
+              <div className="grid h-11 w-11 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-300">
+                <Navigation size={21} />
+              </div>
+            </div>
 
-                {/* Pickup Input */}
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <div className="w-0.5 h-6 bg-gray-600"></div>
-                  </div>
+            {/* Location fields */}
+            <div className="relative mb-7 space-y-3">
+
+              <div className="absolute left-[19px] top-[43px] h-[45px] border-l border-dashed border-slate-600" />
+
+              <div>
+                <label className="mb-2 block text-[10px] font-bold uppercase tracking-[1.7px] text-slate-500">
+                  Pickup location
+                </label>
+
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#080F1B] px-4 transition focus-within:border-cyan-400/50">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
 
                   <input
-                    type="text"
-                    placeholder="Enter pickup location"
                     value={pickup}
-                    onChange={(e) => {
+                    onChange={e => {
                       setPickup(e.target.value);
-                      setShowRides(false);
+                      setError("");
                     }}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400 transition-all"
+                    placeholder="Enter pickup location"
+                    className="h-[55px] min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600"
                   />
-                </div>
 
-                {/* Drop Input */}
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2">
-                    <div className="w-3 h-3 bg-red-500 rounded-sm"></div>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="Enter drop location"
-                    value={drop}
-                    onChange={(e) => {
-                      setDrop(e.target.value);
-                      setShowRides(false);
-                    }}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400 transition-all"
-                  />
-                </div>
-
-                {!showRides && (
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={handleSeeRides}
-                    className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#07111f] font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                  <button
+                    onClick={useMyLocation}
+                    disabled={locationLoading}
+                    title="Use my current location"
+                    className="text-slate-500 hover:text-cyan-300"
                   >
-                    Find a Ride <ArrowRight size={18} />
-                  </motion.button>
-                )}
+                    <LocateFixed size={19} className={locationLoading ? "animate-pulse" : ""} />
+                  </button>
+                </div>
               </div>
 
-              {/* Ride Selection */}
-              <AnimatePresence>
-                {showRides && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginTop: 24 }}
-                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                    className="overflow-hidden relative z-10"
-                  >
-                    <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                      <Navigation size={18} className="text-cyan-400" />
-                      Choose Your Ride
-                    </h2>
+              <div className="absolute right-4 top-[77px] z-10">
+                <button
+                  onClick={swapLocations}
+                  title="Swap locations"
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#1B293C] text-slate-300 transition hover:rotate-180 hover:text-cyan-300"
+                >
+                  <ArrowDownUp size={15} />
+                </button>
+              </div>
 
-                    <div className="grid grid-cols-3 gap-3 mb-6">
-                      {rides.map((ride) => (
-                        <Ridecard
-                          key={ride.name}
-                          name={ride.name}
-                          price={ride.price}
-                          time={ride.time}
-                          icon={ride.icon}
-                          selected={selectedRide === ride.name}
-                          onClick={() => setSelectedRide(ride.name)}
-                        />
-                      ))}
+              <div>
+                <label className="mb-2 block text-[10px] font-bold uppercase tracking-[1.7px] text-slate-500">
+                  Destination
+                </label>
+
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#080F1B] px-4 transition focus-within:border-cyan-400/50">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-rose-400 shadow-[0_0_12px_#fb7185]" />
+
+                  <input
+                    value={drop}
+                    onChange={e => {
+                      setDrop(e.target.value);
+                      setError("");
+                    }}
+                    placeholder="Where are you going?"
+                    className="h-[55px] min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600"
+                  />
+
+                  <MapPin size={18} className="text-slate-500" />
+                </div>
+              </div>
+
+              {error && (
+                <p role="alert" className="text-xs font-medium text-rose-300">
+                  {error}
+                </p>
+              )}
+            </div>
+
+            {/* Ride selection */}
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[11px] font-bold uppercase tracking-[1.5px] text-slate-400">
+                Choose your ride
+              </h3>
+              <span className="text-[10px] text-slate-600">
+                Indicative fares
+              </span>
+            </div>
+
+            <div className="mb-6 space-y-2.5">
+              {RIDES.map(item => {
+                const Icon = item.icon;
+                const active = selectedRide === item.id;
+
+                return (
+                  <motion.button
+                    key={item.id}
+                    whileTap={{ scale: 0.985 }}
+                    onClick={() => setSelectedRide(item.id)}
+                    className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all ${
+                      active
+                        ? "border-cyan-300/60 bg-cyan-300/[0.08] shadow-[0_0_25px_rgba(34,211,238,.06)]"
+                        : "border-white/[0.07] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`grid h-12 w-12 place-items-center rounded-xl ${
+                        active ? "bg-cyan-300/10 text-cyan-200" : "bg-white/[0.05] text-slate-400"
+                      }`}>
+                        <Icon size={25} />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold">{item.name}</h4>
+                          {item.tag && (
+                            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[8px] font-bold uppercase text-cyan-200">
+                              {item.tag}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="mt-1 text-[10px] text-slate-500">
+                          {item.description}
+                        </p>
+
+                        <p className="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
+                          <Clock3 size={11} /> {item.eta} indicative
+                        </p>
+                      </div>
                     </div>
 
-                    <motion.button
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={handleBooking}
-                      className="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#0a1120] font-bold py-4 rounded-xl"
-                    >
-                      Confirm {selectedRide} Booking
-                    </motion.button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    <div className="text-right">
+                      <p className={`text-lg font-extrabold ${active ? "text-cyan-200" : "text-white"}`}>
+                        ₹{item.price}
+                      </p>
+
+                      {active && (
+                        <span className="text-[9px] font-semibold text-cyan-300">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            {/* Payment */}
+            <div className="mb-5">
+              <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[1.5px] text-slate-400">
+                Payment method
+              </h3>
+
+              <div className="grid grid-cols-3 gap-2">
+                {PAYMENTS.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    onClick={() => setPayment(id)}
+                    className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-xs font-bold transition ${
+                      payment === id
+                        ? "border-white/20 bg-white/[0.10] text-white"
+                        : "border-white/[0.07] bg-white/[0.025] text-slate-500 hover:text-white"
+                    }`}
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-4 flex items-center justify-between rounded-xl bg-[#080F1B] px-4 py-3.5">
+              <div>
+                <p className="text-xs font-semibold">Estimated fare</p>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Final fare after route calculation
+                </p>
+              </div>
+              <p className="text-2xl font-black">₹{ride.price}</p>
+            </div>
+
+            <motion.button
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              disabled={loading}
+              onClick={handleBooking}
+              className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-cyan-300 to-blue-400 px-5 py-4 text-sm font-extrabold text-[#06111D] shadow-lg shadow-cyan-500/10 transition hover:shadow-cyan-400/20 disabled:opacity-60"
+            >
+              <span>{loading ? "Creating booking..." : "Book your ride"}</span>
+              <span className="flex items-center gap-2">
+                ₹{ride.price}
+                <ArrowRight size={18} />
+              </span>
+            </motion.button>
+
+            <p className="mt-3 text-center text-[9px] text-slate-600">
+              Prototype mode · No real payment or driver dispatch
+            </p>
+          </motion.div>
+
+          {/* RIGHT: Map and journey experience */}
+          <motion.div
+            initial={{ opacity: 0, x: 25 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6 }}
+            className="relative min-h-[540px] overflow-hidden rounded-[28px] border border-white/[0.09] bg-[#0D1927] shadow-2xl lg:min-h-[750px]"
+          >
+            {/* Map visual */}
+            <div
+              className="absolute inset-0 opacity-80"
+              style={{
+                backgroundImage: `
+                  linear-gradient(30deg,transparent 48%,#263b4f 49%,#263b4f 50%,transparent 51%),
+                  linear-gradient(120deg,transparent 48%,#263b4f 49%,#263b4f 50%,transparent 51%)
+                `,
+                backgroundSize: "155px 130px"
+              }}
+            />
+
+            <svg
+              viewBox="0 0 850 850"
+              className="absolute inset-0 h-full w-full"
+              preserveAspectRatio="xMidYMid slice"
+            >
+              <g fill="none" stroke="#23384C" strokeWidth="18" strokeLinecap="round">
+                <path d="M-50 150 L200 250 L380 170 L900 320" />
+                <path d="M-40 510 L210 420 L370 500 L880 380" />
+                <path d="M130 -30 L240 230 L170 440 L290 900" />
+                <path d="M540 -30 L470 180 L600 410 L510 900" />
+                <path d="M-20 720 L250 610 L460 660 L900 550" />
+              </g>
+
+              <g fill="none" stroke="#182C40" strokeWidth="5">
+                <path d="M0 80 L850 700" />
+                <path d="M0 300 L850 20" />
+                <path d="M60 850 L760 0" />
+                <path d="M0 620 L850 220" />
+                <path d="M400 0 L450 850" />
+              </g>
+
+              <path
+                d="M160 440 C270 380 320 500 420 440 S570 330 690 400"
+                stroke="#22D3EE"
+                strokeWidth="5"
+                strokeDasharray="11 13"
+                fill="none"
+                strokeLinecap="round"
+              />
+
+              <circle cx="160" cy="440" r="14" fill="#34D399" stroke="#D1FAE5" strokeWidth="5" />
+              <circle cx="690" cy="400" r="14" fill="#FB7185" stroke="#FFE4E6" strokeWidth="5" />
+              <circle cx="420" cy="440" r="35" fill="#22D3EE" opacity=".12" />
+            </svg>
+
+            <div className="absolute inset-0 bg-gradient-to-b from-[#07111D]/25 via-transparent to-[#07111D]/90" />
+
+            {/* Map top information */}
+            <div className="absolute left-5 right-5 top-5 flex items-center justify-between sm:left-7 sm:right-7 sm:top-7">
+              <div className="rounded-2xl border border-white/10 bg-[#0A1522]/85 px-4 py-3 backdrop-blur-xl">
+                <p className="text-[9px] font-bold uppercase tracking-[1.8px] text-slate-500">
+                  Snabb mobility
+                </p>
+                <p className="mt-1 flex items-center gap-2 text-sm font-bold">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" />
+                  Journey preview
+                </p>
+              </div>
+
+              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-[#0A1522]/85 text-cyan-200 backdrop-blur-xl">
+                <Route size={21} />
+              </div>
+            </div>
+
+            {/* Location indicators */}
+            <div className="absolute left-[12%] top-[49%] rounded-xl border border-white/10 bg-[#101D2C]/95 px-3 py-2 shadow-xl backdrop-blur-xl">
+              <p className="text-[9px] text-slate-500">PICKUP</p>
+              <p className="max-w-[140px] truncate text-xs font-bold">
+                {pickup || "Pickup point"}
+              </p>
+            </div>
+
+            <div className="absolute right-[6%] top-[43%] rounded-xl border border-white/10 bg-[#101D2C]/95 px-3 py-2 shadow-xl backdrop-blur-xl">
+              <p className="text-[9px] text-slate-500">DESTINATION</p>
+              <p className="max-w-[140px] truncate text-xs font-bold">
+                {drop || "Your destination"}
+              </p>
+            </div>
+
+            {/* Central message */}
+            <div className="absolute left-1/2 top-[24%] -translate-x-1/2 text-center">
+              <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200 shadow-[0_0_35px_rgba(34,211,238,.2)]">
+                <Navigation size={25} />
+              </div>
+              <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
+                Your city network
+              </p>
+            </div>
+
+            {/* Map bottom panel */}
+            <div className="absolute bottom-5 left-5 right-5 rounded-[22px] border border-white/10 bg-[#091421]/90 p-5 backdrop-blur-2xl sm:bottom-7 sm:left-7 sm:right-7 sm:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[2px] text-cyan-300">
+                    Travel made smarter
+                  </p>
+                  <h3 className="mt-1 text-xl font-black sm:text-2xl">
+                    Wherever life takes you.
+                  </h3>
+                </div>
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cyan-300/10 text-cyan-200">
+                  <MapPin size={22} />
+                </div>
+              </div>
+
+              <p className="mt-3 max-w-md text-xs leading-6 text-slate-400">
+                Select your pickup and destination to prepare your
+                journey. Live routes, driver positions and traffic
+                will appear here after map integration.
+              </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {[
+                  { icon: ShieldCheck, label: "Safety focused" },
+                  { icon: Zap, label: "Easy booking" },
+                  { icon: Star, label: "Ride choices" }
+                ].map(({ icon: Icon, label }) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-white/[0.07] bg-white/[0.035] px-2 py-3 text-center"
+                  >
+                    <Icon size={16} className="mx-auto text-cyan-300" />
+                    <p className="mt-2 text-[9px] font-semibold text-slate-400">
+                      {label}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </motion.div>
-        </div>
-      </section>
+        </section>
 
-      {/* Live Map Section */}
-      <section className="relative z-10 w-full max-w-7xl mx-auto px-5 py-16">
-        <div className="text-center mb-8">
-          <p className="text-cyan-400 font-semibold text-sm tracking-widest uppercase">
-            Explore Your City
+        {/* Recent rides */}
+        <section className="mt-12">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[2px] text-cyan-300">
+                Your activity
+              </p>
+              <h2 className="mt-1 text-xl font-bold">Recent bookings</h2>
+            </div>
+
+            <span className="rounded-full border border-white/10 px-3 py-1.5 text-[10px] text-slate-500">
+              {rides.length} bookings
+            </span>
+          </div>
+
+          {rides.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-8 text-center">
+              <Clock3 size={22} className="mx-auto text-slate-600" />
+              <p className="mt-3 text-sm font-semibold text-slate-400">
+                No recent bookings
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Your upcoming and previous demo bookings will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {rides.map(item => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-white/10 bg-[#101827] p-5"
+                >
+                  <div className="mb-4 flex justify-between gap-3">
+                    <span className="rounded-full bg-amber-300/10 px-3 py-1 text-[10px] font-bold text-amber-200">
+                      Demo booking
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      {item.date}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-400">
+                    <span className="text-emerald-400">●</span> {item.pickup}
+                  </p>
+                  <p className="mt-3 text-xs text-slate-400">
+                    <span className="text-rose-400">●</span> {item.drop}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
+                    <span className="text-xs text-slate-500">
+                      {item.ride} · {item.payment}
+                    </span>
+                    <strong>₹{item.price}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Footer */}
+        <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] pt-6 text-center sm:flex-row sm:text-left">
+          <p className="text-xs text-slate-600">
+            © {new Date().getFullYear()} Snabb Mobility.
           </p>
-
-          <h2 className="text-3xl sm:text-4xl font-black text-white mt-2">
-            Find Your Route
-          </h2>
-
-          <p className="text-gray-400 mt-3">
-            Select your pickup and drop locations on the map.
+          <p className="text-[10px] text-slate-600">
+            Designed for the next generation of urban mobility.
           </p>
-        </div>
+        </footer>
+      </div>
 
-        <LiveMap />
-      </section>
-
-      {/* Success Modal */}
+      {/* Booking confirmation */}
       <AnimatePresence>
-        {bookingDone && (
+        {booking && (
           <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setBooking(null)}
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              role="dialog"
+              aria-modal="true"
+              className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#111C2B] p-7 shadow-2xl"
+              initial={{ scale: .93, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#0a1120] border border-white/10 p-8 rounded-3xl w-full max-w-sm relative shadow-2xl text-center"
+              exit={{ scale: .95, y: 15 }}
+              onClick={e => e.stopPropagation()}
             >
               <button
-                onClick={resetBooking}
-                className="absolute top-4 right-4 text-gray-400 hover:text-white bg-white/5 p-2 rounded-full"
+                onClick={() => setBooking(null)}
+                className="absolute right-5 top-5 text-slate-500 hover:text-white"
               >
-                <X size={16} />
+                <X size={19} />
               </button>
 
-              <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 size={40} className="text-green-400" />
+              <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-300/10 text-emerald-300">
+                <CheckCircle2 size={34} />
               </div>
 
-              <h2 className="text-2xl font-bold text-white mb-2">
-                Booking Confirmed!
+              <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[2px] text-emerald-300">
+                Demo booking created
+              </p>
+              <h2 className="mt-2 text-center text-2xl font-black">
+                You're all set!
               </h2>
 
-              <p className="text-gray-400 text-sm mb-6">
-                Your {selectedRide} is on the way.
+              <p className="mt-2 text-center text-xs leading-5 text-slate-400">
+                This prototype has recorded your booking locally.
+                No driver has been assigned and no payment was processed.
               </p>
 
-              <div className="bg-black/30 rounded-xl p-4 text-left space-y-3 mb-6 border border-white/5">
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mt-1.5"></div>
-
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider">
-                      Pickup
-                    </p>
-                    <p className="text-sm text-white font-medium">
-                      {pickup}
-                    </p>
-                  </div>
+              <div className="mt-6 space-y-4 rounded-2xl border border-white/10 bg-[#080F1B] p-4">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Booking ID</span>
+                  <strong>{booking.id}</strong>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 bg-red-500 rounded-sm mt-1.5"></div>
-
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider">
-                      Drop
-                    </p>
-                    <p className="text-sm text-white font-medium">
-                      {drop}
-                    </p>
-                  </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Ride</span>
+                  <strong>{booking.ride}</strong>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Payment</span>
+                  <strong>{booking.payment}</strong>
+                </div>
+                <div className="flex justify-between border-t border-white/10 pt-3">
+                  <span className="text-sm text-slate-400">Estimated fare</span>
+                  <strong className="text-xl">₹{booking.price}</strong>
                 </div>
               </div>
 
               <button
-                onClick={resetBooking}
-                className="w-full bg-white text-black font-bold py-3 rounded-xl hover:bg-gray-200 transition-colors"
+                onClick={() => setBooking(null)}
+                className="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 py-3.5 text-sm font-extrabold text-[#07111D]"
               >
-                Book Another Ride
+                Done
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </main>
   );
 }
-
-export default Home;
