@@ -578,6 +578,68 @@ export default function Home() {
           )}
         </section>
 
+
+        {/* ABOUT SNABB SECTION */}
+        <section id="about" className="relative py-24 px-6 bg-[#050a14] overflow-hidden">
+          <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-14 items-center">
+
+            <div>
+              <p className="text-cyan-400 uppercase tracking-[4px] text-sm font-bold mb-4">
+                About Snabb
+              </p>
+
+              <h2 className="text-4xl md:text-5xl font-black text-white leading-tight">
+                Moving Your City,
+                <span className="block text-cyan-400">
+                  One Ride at a Time.
+                </span>
+              </h2>
+
+              <p className="text-gray-400 leading-8 mt-6">
+                Snabb is designed to make everyday city travel
+                simple, convenient and accessible. Whether you
+                need a quick bike ride, an auto or a comfortable cab,
+                we bring your ride options together in one place.
+              </p>
+
+              <p className="text-gray-400 leading-8 mt-4">
+                Our goal is to make booking a ride easier,
+                so you can spend less time planning and more
+                time enjoying your journey.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-5">
+
+              <div className="bg-[#101c2d] border border-white/10 rounded-2xl p-7 hover:border-cyan-400/50 transition">
+                <div className="text-4xl mb-5">⚡</div>
+                <h3 className="text-white text-xl font-bold">Easy Booking</h3>
+                <p className="text-gray-400 text-sm mt-3">
+                  Book your ride with a simple experience.
+                </p>
+              </div>
+
+              <div className="bg-[#101c2d] border border-white/10 rounded-2xl p-7 hover:border-cyan-400/50 transition">
+                <div className="text-4xl mb-5">🚗</div>
+                <h3 className="text-white text-xl font-bold">Ride Choices</h3>
+                <p className="text-gray-400 text-sm mt-3">
+                  Choose from different ride categories.
+                </p>
+              </div>
+
+              <div className="bg-[#101c2d] border border-white/10 rounded-2xl p-7 hover:border-cyan-400/50 transition col-span-2">
+                <div className="text-4xl mb-5">📍</div>
+                <h3 className="text-white text-xl font-bold">Your City, Your Journey</h3>
+                <p className="text-gray-400 text-sm mt-3">
+                  A convenient way to plan your everyday city travel.
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+
         {/* Footer */}
         <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] pt-6 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-slate-600">
