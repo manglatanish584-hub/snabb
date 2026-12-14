@@ -1,4 +1,4 @@
-@import "tailwindcss";
+/* @import "tailwindcss";
 @import 'leaflet/dist/leaflet.css';
 
 
@@ -32,7 +32,7 @@
   font:bold;
 }
 /* Navbar Styling */
-
+/* 
 .navbar {
   display: flex;
   justify-content: space-between;
@@ -58,4 +58,4 @@
   font-size: 20px;
   border: 1px solid #ddd;
   font-weight: 500;
-}
+} */ */
