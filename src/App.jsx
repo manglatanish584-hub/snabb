@@ -6,6 +6,7 @@ const MyRides = lazy(() => import("./pages/MyRides"));
 
 const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
+const DriverDashboard = lazy(() => import("./pages/DriverDashboard"));
 
 const Loader = () => (
   <div className="flex items-center justify-center h-[70vh]">
@@ -24,7 +25,9 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/my-rides" element={<MyRides />}  />
+            <Route path="/driver" element={<DriverDashboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
+
           </Routes>
         </Suspense>
       </main>

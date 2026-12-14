@@ -1,0 +1,314 @@
+
+import React, { useState } from "react";
+import {
+  Power,
+  MapPin,
+  Navigation,
+  Wallet,
+  CarFront,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  TrendingUp,
+} from "lucide-react";
+import "../styles/DriverDashboard.css";
+
+export default function DriverDashboard() {
+  const [isOnline, setIsOnline] = useState(false);
+  const [requestStatus, setRequestStatus] = useState("pending");
+  const [activeRide, setActiveRide] = useState(false);
+
+  const handleAccept = () => {
+    setRequestStatus("accepted");
+    setActiveRide(true);
+  };
+
+  const handleReject = () => {
+    setRequestStatus("rejected");
+  };
+
+  const handleComplete = () => {
+    setActiveRide(false);
+    setRequestStatus("completed");
+  };
+
+  const handleOnlineToggle = () => {
+    setIsOnline(!isOnline);
+    setRequestStatus("pending");
+    setActiveRide(false);
+  };
+
+  return (
+    <div className="driver-dashboard min-h-screen bg-[#070B14] text-white">
+
+      {/* Header */}
+      <header className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 border-b border-white/10">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight">
+            Snabb<span className="text-cyan-400">.</span>
+            <span className="text-sm font-medium text-gray-400 ml-2">
+              Captain
+            </span>
+          </h1>
+          <p className="text-gray-400 text-xs mt-1">
+            Driver Dashboard
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-cyan-400/10 flex items-center justify-center">
+            <CarFront className="text-cyan-400" />
+          </div>
+          <div>
+            <p className="font-semibold text-sm">Captain</p>
+            <p className="text-xs text-gray-400">Driver Account</p>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto p-5 md:p-8">
+
+        {/* Welcome Section */}
+        <section className="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-8">
+          <div>
+            <p className="text-cyan-400 text-sm font-semibold">
+              DRIVER CONTROL CENTER
+            </p>
+            <h2 className="text-3xl md:text-4xl font-black mt-2">
+              Welcome, Captain!
+            </h2>
+            <p className="text-gray-400 mt-2">
+              Ready to start your next journey?
+            </p>
+          </div>
+
+          <button
+            onClick={handleOnlineToggle}
+            className={`flex items-center justify-center gap-3 px-7 py-4 rounded-2xl font-bold transition-all ${
+              isOnline
+                ? "bg-red-500 hover:bg-red-600"
+                : "bg-cyan-400 hover:bg-cyan-300 text-black"
+            }`}
+          >
+            <Power size={20} />
+            {isOnline ? "GO OFFLINE" : "GO ONLINE"}
+          </button>
+        </section>
+
+        {/* Status */}
+        <div className="bg-[#101827] border border-white/10 rounded-2xl p-5 mb-7 flex items-center gap-3">
+          <span
+            className={`w-3 h-3 rounded-full ${
+              isOnline ? "bg-green-400" : "bg-gray-500"
+            }`}
+          />
+          <div>
+            <p className="font-semibold">
+              {isOnline ? "You are Online" : "You are Offline"}
+            </p>
+            <p className="text-gray-400 text-xs mt-1">
+              {isOnline
+                ? "You can now receive demo ride requests."
+                : "Go online when you are ready to accept rides."}
+            </p>
+          </div>
+        </div>
+
+        {/* Statistics */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+          <div className="driver-stat-card">
+            <Wallet className="text-cyan-400" size={25} />
+            <p className="text-gray-400 text-sm mt-4">Today's Earnings</p>
+            <h3 className="text-2xl font-black mt-1">₹850</h3>
+            <p className="text-green-400 text-xs mt-2">
+              <TrendingUp size={13} className="inline mr-1" />
+              Demo amount
+            </p>
+          </div>
+
+          <div className="driver-stat-card">
+            <CarFront className="text-purple-400" size={25} />
+            <p className="text-gray-400 text-sm mt-4">Completed Rides</p>
+            <h3 className="text-2xl font-black mt-1">8</h3>
+            <p className="text-gray-500 text-xs mt-2">Today's demo rides</p>
+          </div>
+
+          <div className="driver-stat-card">
+            <Clock className="text-yellow-400" size={25} />
+            <p className="text-gray-400 text-sm mt-4">Online Hours</p>
+            <h3 className="text-2xl font-black mt-1">5.5 hrs</h3>
+            <p className="text-gray-500 text-xs mt-2">Demo activity</p>
+          </div>
+
+          <div className="driver-stat-card">
+            <CheckCircle2 className="text-green-400" size={25} />
+            <p className="text-gray-400 text-sm mt-4">Driver Rating</p>
+            <h3 className="text-2xl font-black mt-1">4.8 ★</h3>
+            <p className="text-gray-500 text-xs mt-2">Sample rating</p>
+          </div>
+
+        </section>
+
+        {/* Map and Requests */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          {/* Map Preview */}
+          <div className="bg-[#101827] border border-white/10 rounded-3xl p-5">
+            <div className="flex justify-between items-center mb-5">
+              <div>
+                <h3 className="text-xl font-bold">Your Location</h3>
+                <p className="text-gray-400 text-sm mt-1">
+                  Map preview
+                </p>
+              </div>
+              <Navigation className="text-cyan-400" />
+            </div>
+
+            <div className="driver-map">
+              <div className="map-road map-road-one" />
+              <div className="map-road map-road-two" />
+              <div className="map-road map-road-three" />
+
+              <div className="map-location">
+                <MapPin size={30} />
+              </div>
+
+              <div className="map-label">
+                <MapPin size={14} />
+                Your current location
+              </div>
+            </div>
+
+            <p className="text-gray-400 text-xs mt-4">
+              This is a visual map preview. Live GPS will be connected later.
+            </p>
+          </div>
+
+          {/* Ride Request */}
+          <div className="bg-[#101827] border border-white/10 rounded-3xl p-5">
+            <div className="flex justify-between items-center mb-5">
+              <div>
+                <h3 className="text-xl font-bold">Ride Requests</h3>
+                <p className="text-gray-400 text-sm mt-1">
+                  Passenger booking requests
+                </p>
+              </div>
+              <span className="bg-cyan-400/10 text-cyan-400 px-3 py-1 rounded-full text-xs">
+                {isOnline ? "Available" : "Offline"}
+              </span>
+            </div>
+
+            {!isOnline && (
+              <div className="driver-empty-state">
+                <Power size={35} className="text-gray-500" />
+                <h4 className="font-bold mt-4">You are Offline</h4>
+                <p className="text-gray-400 text-sm mt-2">
+                  Go online to see demo ride requests.
+                </p>
+              </div>
+            )}
+
+            {isOnline && requestStatus === "pending" && (
+              <div className="bg-[#172337] border border-cyan-400/20 rounded-2xl p-5">
+                <div className="flex justify-between items-center">
+                  <span className="text-cyan-400 text-xs font-bold">
+                    NEW DEMO REQUEST
+                  </span>
+                  <span className="text-green-400 font-bold">₹120</span>
+                </div>
+
+                <div className="mt-5 space-y-5">
+                  <div className="flex gap-3">
+                    <MapPin className="text-green-400 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-400">PICKUP</p>
+                      <p className="font-semibold">City Mall</p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Navigation className="text-red-400 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-400">DROP</p>
+                      <p className="font-semibold">Railway Station</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-between text-xs text-gray-400 mt-5 border-t border-white/10 pt-4">
+                  <span>Distance: 6.5 km</span>
+                  <span>Estimated: 20 min</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 mt-5">
+                  <button
+                    onClick={handleReject}
+                    className="flex items-center justify-center gap-2 bg-red-500/10 text-red-400 rounded-xl py-3 font-bold hover:bg-red-500/20"
+                  >
+                    <XCircle size={17} />
+                    Reject
+                  </button>
+
+                  <button
+                    onClick={handleAccept}
+                    className="flex items-center justify-center gap-2 bg-cyan-400 text-black rounded-xl py-3 font-bold hover:bg-cyan-300"
+                  >
+                    <CheckCircle2 size={17} />
+                    Accept
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isOnline && requestStatus === "rejected" && (
+              <div className="driver-empty-state">
+                <XCircle size={35} className="text-red-400" />
+                <h4 className="font-bold mt-4">Request Rejected</h4>
+                <p className="text-gray-400 text-sm mt-2">
+                  This demo request was rejected.
+                </p>
+              </div>
+            )}
+
+            {activeRide && (
+              <div className="bg-[#172337] rounded-2xl p-5">
+                <CheckCircle2 size={35} className="text-green-400" />
+                <h4 className="text-xl font-bold mt-4">Ride Accepted!</h4>
+                <p className="text-gray-400 text-sm mt-2">
+                  Pickup: City Mall
+                </p>
+                <p className="text-gray-400 text-sm">
+                  Drop: Railway Station
+                </p>
+                <button
+                  onClick={handleComplete}
+                  className="w-full bg-green-500 text-black font-bold py-3 rounded-xl mt-5 hover:bg-green-400"
+                >
+                  Complete Demo Ride
+                </button>
+              </div>
+            )}
+
+            {isOnline && requestStatus === "completed" && (
+              <div className="driver-empty-state">
+                <CheckCircle2 size={35} className="text-green-400" />
+                <h4 className="font-bold mt-4">Ride Completed!</h4>
+                <p className="text-gray-400 text-sm mt-2">
+                  Your demo ride has been completed.
+                </p>
+              </div>
+            )}
+
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="text-center text-gray-500 text-xs mt-10 pb-5">
+          © 2026 Snabb Captain. Demo Driver Dashboard.
+        </footer>
+
+      </main>
+    </div>
+  );
+}
