@@ -20,12 +20,14 @@ import {
   Zap,
 } from "lucide-react";
 
+// Ride pricing configuration
 const RIDES = [
   {
     id: "bike",
     name: "Bike",
     description: "Quick & affordable",
-    price: 45,
+    baseFare: 15,
+    perKm: 8,
     eta: "3–5 min",
     icon: Bike,
     tag: "Fastest",
@@ -34,7 +36,8 @@ const RIDES = [
     id: "auto",
     name: "Auto",
     description: "Everyday comfort",
-    price: 85,
+    baseFare: 25,
+    perKm: 12,
     eta: "4–7 min",
     icon: Truck,
     tag: "Popular",
@@ -43,7 +46,8 @@ const RIDES = [
     id: "mini",
     name: "Mini",
     description: "Affordable AC ride",
-    price: 139,
+    baseFare: 40,
+    perKm: 15,
     eta: "6–9 min",
     icon: CarFront,
   },
@@ -51,7 +55,8 @@ const RIDES = [
     id: "premium",
     name: "Premium",
     description: "Travel in comfort",
-    price: 219,
+    baseFare: 60,
+    perKm: 20,
     eta: "8–12 min",
     icon: CarFront,
   },
@@ -63,28 +68,118 @@ const PAYMENTS = [
   { id: "card", label: "Card", icon: CreditCard },
 ];
 
+// Convert address into longitude and latitude
+const getCoordinates = async (location) => {
+  const coordinateMatch = location.match(
+    /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/
+  );
+
+  // Supports current-location coordinates: latitude, longitude
+  if (coordinateMatch) {
+    const latitude = Number(coordinateMatch[1]);
+    const longitude = Number(coordinateMatch[2]);
+
+    if (
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    ) {
+      throw new Error("Invalid latitude or longitude.");
+    }
+
+    return [longitude, latitude];
+  }
+
+  // Geocoding using Photon / OpenStreetMap data
+  const response = await fetch(
+    `https://photon.komoot.io/api/?q=${encodeURIComponent(location)}&limit=1`
+  );
+
+  if (!response.ok) {
+    throw new Error("Location search failed. Please try again.");
+  }
+
+  const data = await response.json();
+
+  if (!data.features?.length) {
+    throw new Error(`Location not found: ${location}`);
+  }
+
+  return data.features[0].geometry.coordinates;
+};
+
+// Calculate actual road route distance using OSRM
+const getRoadDistance = async (pickup, drop) => {
+  const start = await getCoordinates(pickup);
+  const end = await getCoordinates(drop);
+
+  const response = await fetch(
+    `https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${end[0]},${end[1]}?overview=false`
+  );
+
+  if (!response.ok) {
+    throw new Error("Could not calculate road distance.");
+  }
+
+  const data = await response.json();
+
+  if (data.code !== "Ok" || !data.routes?.length) {
+    throw new Error("No road route found between these locations.");
+  }
+
+  return data.routes[0].distance / 1000;
+};
+
 export default function Home() {
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
+
   const [selectedRide, setSelectedRide] = useState("auto");
   const [payment, setPayment] = useState("cash");
   const [currentStep, setCurrentStep] = useState(1);
 
+  const [distanceKm, setDistanceKm] = useState(null);
+  const [distanceLoading, setDistanceLoading] = useState(false);
+
   const [booking, setBooking] = useState(null);
   const [rides, setRides] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [locationLoading, setLocationLoading] = useState(false);
 
-  const ride =
+  // Selected ride and its dynamic fare
+  const selectedRideDetails =
     RIDES.find((r) => r.id === selectedRide) || RIDES[1];
 
+  const ride = {
+    ...selectedRideDetails,
+    price:
+      distanceKm === null
+        ? 0
+        : Math.ceil(
+            selectedRideDetails.baseFare +
+              distanceKm * selectedRideDetails.perKm
+          ),
+  };
+
+  // Calculate price for each ride
+  const getRidePrice = (item) => {
+    if (distanceKm === null) return 0;
+
+    return Math.ceil(
+      item.baseFare + distanceKm * item.perKm
+    );
+  };
+
+  // Swap pickup and destination
   const swapLocations = () => {
     setPickup(drop);
     setDrop(pickup);
+    setDistanceKm(null);
     setError("");
   };
 
+  // Use current location
   const useMyLocation = () => {
     if (!navigator.geolocation) {
       setError("Location services are not supported by this browser.");
@@ -93,13 +188,14 @@ export default function Home() {
 
     setLocationLoading(true);
     setError("");
+    setDistanceKm(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
 
         setPickup(
-          `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
+          `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
         );
 
         setLocationLoading(false);
@@ -110,11 +206,15 @@ export default function Home() {
         );
         setLocationLoading(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+      }
     );
   };
 
-  const continueToRide = () => {
+  // Calculate road distance before showing ride options
+  const continueToRide = async () => {
     if (!pickup.trim() || !drop.trim()) {
       setError("Please enter both pickup and destination.");
       return;
@@ -129,30 +229,62 @@ export default function Home() {
     }
 
     setError("");
-    setCurrentStep(2);
+    setDistanceLoading(true);
+
+    try {
+      const distance = await getRoadDistance(pickup, drop);
+
+      if (!Number.isFinite(distance) || distance <= 0) {
+        throw new Error("Invalid road distance. Try different locations.");
+      }
+
+      setDistanceKm(distance);
+      setCurrentStep(2);
+    } catch (err) {
+      setError(
+        err.message || "Unable to calculate road distance."
+      );
+    } finally {
+      setDistanceLoading(false);
+    }
   };
 
+  // Continue to payment
   const continueToPayment = () => {
+    if (distanceKm === null) {
+      setError("Please calculate your route first.");
+      setCurrentStep(1);
+      return;
+    }
+
     setError("");
     setCurrentStep(3);
   };
 
+  // Create demo booking
   const handleBooking = () => {
+    if (distanceKm === null) {
+      setError("Please calculate your route first.");
+      setCurrentStep(1);
+      return;
+    }
+
     setError("");
     setLoading(true);
 
-    // Demo booking only. Connect your booking API here.
-    setTimeout(() => {
-      const newRide = {
-        id: "SNB-" + Date.now().toString().slice(-7),
-        pickup,
-        drop,
-        ride: ride.name,
-        price: ride.price,
-        payment: payment.toUpperCase(),
-        date: new Date().toLocaleString(),
-      };
+    const newRide = {
+      id: "SNB-" + Date.now().toString().slice(-7),
+      pickup,
+      drop,
+      ride: ride.name,
+      price: ride.price,
+      distance: distanceKm,
+      payment: payment.toUpperCase(),
+      date: new Date().toLocaleString(),
+    };
 
+    // Demo booking only
+    setTimeout(() => {
       setRides((old) => [newRide, ...old]);
       setBooking(newRide);
       setLoading(false);
@@ -288,6 +420,7 @@ export default function Home() {
                           value={pickup}
                           onChange={(e) => {
                             setPickup(e.target.value);
+                            setDistanceKm(null);
                             setError("");
                           }}
                           placeholder="Enter pickup location"
@@ -329,13 +462,14 @@ export default function Home() {
                         Destination
                       </label>
 
-                      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#080F1B] px-4 transition focus-within:border-cyan-400/50">
+                      <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-4 shadow-inner backdrop-blur-xl transition-all duration-300 focus-within:border-cyan-300/60 focus-within:bg-white/[0.10]">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-rose-400 shadow-[0_0_12px_#fb7185]" />
 
                         <input
                           value={drop}
                           onChange={(e) => {
                             setDrop(e.target.value);
+                            setDistanceKm(null);
                             setError("");
                           }}
                           placeholder="Where are you going?"
@@ -355,11 +489,18 @@ export default function Home() {
 
                   <button
                     onClick={continueToRide}
-                    className="flex w-full items-center justify-between rounded-xl bg-cyan-400 px-5 py-4 font-bold text-[#06111D] transition hover:bg-cyan-300"
+                    disabled={distanceLoading || locationLoading}
+                    className="flex w-full items-center justify-between rounded-xl bg-cyan-400 px-5 py-4 font-bold text-[#06111D] transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Continue to Choose Ride
+                    {distanceLoading
+                      ? "Calculating road distance..."
+                      : "Continue to Choose Ride"}
                     <ArrowRight size={19} />
                   </button>
+
+                  <p className="mt-3 text-center text-[10px] text-slate-500">
+                    Road distance will be calculated automatically.
+                  </p>
                 </motion.div>
               )}
 
@@ -375,8 +516,8 @@ export default function Home() {
                     <h3 className="text-[11px] font-bold uppercase tracking-[1.5px] text-slate-400">
                       Choose your ride
                     </h3>
-                    <span className="text-[10px] text-slate-600">
-                      Indicative fares
+                    <span className="text-[10px] text-slate-400">
+                      {distanceKm?.toFixed(1)} km · Road distance
                     </span>
                   </div>
 
@@ -384,6 +525,7 @@ export default function Home() {
                     {RIDES.map((item) => {
                       const Icon = item.icon;
                       const active = selectedRide === item.id;
+                      const itemPrice = getRidePrice(item);
 
                       return (
                         <motion.button
@@ -437,7 +579,7 @@ export default function Home() {
                                 active ? "text-cyan-200" : "text-white"
                               }`}
                             >
-                              ₹{item.price}
+                              ₹{itemPrice}
                             </p>
 
                             {active && (
@@ -521,6 +663,15 @@ export default function Home() {
 
                     <div className="border-t border-white/10 pt-3">
                       <p className="text-[10px] uppercase text-slate-500">
+                        Road distance
+                      </p>
+                      <p className="mt-1 text-sm font-medium">
+                        {distanceKm?.toFixed(1)} km
+                      </p>
+                    </div>
+
+                    <div className="border-t border-white/10 pt-3">
+                      <p className="text-[10px] uppercase text-slate-500">
                         Selected ride
                       </p>
                       <p className="mt-1 text-sm font-medium">
@@ -536,7 +687,7 @@ export default function Home() {
                         Estimated fare
                       </p>
                       <p className="mt-1 text-[10px] text-slate-500">
-                        Demo fare
+                        Distance-based fare
                       </p>
                     </div>
 
@@ -638,7 +789,7 @@ export default function Home() {
 
                   <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
                     <span className="text-xs text-slate-500">
-                      {item.ride} · {item.payment}
+                      {item.ride} · {item.distance.toFixed(1)} km · {item.payment}
                     </span>
                     <strong>₹{item.price}</strong>
                   </div>
@@ -781,6 +932,11 @@ export default function Home() {
                 </div>
 
                 <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Road distance</span>
+                  <strong>{booking.distance.toFixed(1)} km</strong>
+                </div>
+
+                <div className="flex justify-between text-xs">
                   <span className="text-slate-500">Payment</span>
                   <strong>{booking.payment}</strong>
                 </div>
@@ -801,6 +957,10 @@ export default function Home() {
                   setCurrentStep(1);
                   setPickup("");
                   setDrop("");
+                  setDistanceKm(null);
+                  setError("");
+                  setSelectedRide("auto");
+                  setPayment("cash");
                 }}
                 className="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 py-3.5 text-sm font-extrabold text-[#07111D]"
               >

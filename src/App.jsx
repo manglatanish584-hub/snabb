@@ -2,8 +2,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
-const MyRides = lazy(() => import("./pages/MyRides"));
 
+
+
+
+const MyRides = lazy(() => import("./pages/MyRides"));
 const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
 const DriverDashboard = lazy(() => import("./pages/DriverDashboard"));

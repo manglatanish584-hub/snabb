@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, CarFront } from "lucide-react";
@@ -11,6 +10,7 @@ export default function Navbar() {
   const links = [
     { name: "Home", path: "/" },
     { name: "My Rides", path: "/my-rides" },
+    { name: "Driver", path: "/driver" },
     { name: "About", path: "/#about" },
     { name: "Services", path: "/services" },
   ];
