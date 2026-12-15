@@ -158,7 +158,7 @@ export default function Home() {
         </motion.section>
 
         {/* Booking and map */}
-        <section className="grid items-stretch gap-6 lg:grid-cols-[430px_minmax(0,1fr)]">
+        <section className="mx-auto grid w-full max-w-[680px] grid-cols-1 gap-6">
 
           {/* LEFT: Booking panel */}
           <motion.div
@@ -375,147 +375,9 @@ export default function Home() {
             <p className="mt-3 text-center text-[9px] text-slate-600">
               Prototype mode · No real payment or driver dispatch
             </p>
+
           </motion.div>
-
-          {/* RIGHT: Map and journey experience */}
-          <motion.div
-            initial={{ opacity: 0, x: 25 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            className="relative min-h-[540px] overflow-hidden rounded-[28px] border border-white/[0.09] bg-[#0D1927] shadow-2xl lg:min-h-[750px]"
-          >
-            {/* Map visual */}
-            <div
-              className="absolute inset-0 opacity-80"
-              style={{
-                backgroundImage: `
-                  linear-gradient(30deg,transparent 48%,#263b4f 49%,#263b4f 50%,transparent 51%),
-                  linear-gradient(120deg,transparent 48%,#263b4f 49%,#263b4f 50%,transparent 51%)
-                `,
-                backgroundSize: "155px 130px"
-              }}
-            />
-
-            <svg
-              viewBox="0 0 850 850"
-              className="absolute inset-0 h-full w-full"
-              preserveAspectRatio="xMidYMid slice"
-            >
-              <g fill="none" stroke="#23384C" strokeWidth="18" strokeLinecap="round">
-                <path d="M-50 150 L200 250 L380 170 L900 320" />
-                <path d="M-40 510 L210 420 L370 500 L880 380" />
-                <path d="M130 -30 L240 230 L170 440 L290 900" />
-                <path d="M540 -30 L470 180 L600 410 L510 900" />
-                <path d="M-20 720 L250 610 L460 660 L900 550" />
-              </g>
-
-              <g fill="none" stroke="#182C40" strokeWidth="5">
-                <path d="M0 80 L850 700" />
-                <path d="M0 300 L850 20" />
-                <path d="M60 850 L760 0" />
-                <path d="M0 620 L850 220" />
-                <path d="M400 0 L450 850" />
-              </g>
-
-              <path
-                d="M160 440 C270 380 320 500 420 440 S570 330 690 400"
-                stroke="#22D3EE"
-                strokeWidth="5"
-                strokeDasharray="11 13"
-                fill="none"
-                strokeLinecap="round"
-              />
-
-              <circle cx="160" cy="440" r="14" fill="#34D399" stroke="#D1FAE5" strokeWidth="5" />
-              <circle cx="690" cy="400" r="14" fill="#FB7185" stroke="#FFE4E6" strokeWidth="5" />
-              <circle cx="420" cy="440" r="35" fill="#22D3EE" opacity=".12" />
-            </svg>
-
-            <div className="absolute inset-0 bg-gradient-to-b from-[#07111D]/25 via-transparent to-[#07111D]/90" />
-
-            {/* Map top information */}
-            <div className="absolute left-5 right-5 top-5 flex items-center justify-between sm:left-7 sm:right-7 sm:top-7">
-              <div className="rounded-2xl border border-white/10 bg-[#0A1522]/85 px-4 py-3 backdrop-blur-xl">
-                <p className="text-[9px] font-bold uppercase tracking-[1.8px] text-slate-500">
-                  Snabb mobility
-                </p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-bold">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" />
-                  Journey preview
-                </p>
-              </div>
-
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-[#0A1522]/85 text-cyan-200 backdrop-blur-xl">
-                <Route size={21} />
-              </div>
-            </div>
-
-            {/* Location indicators */}
-            <div className="absolute left-[12%] top-[49%] rounded-xl border border-white/10 bg-[#101D2C]/95 px-3 py-2 shadow-xl backdrop-blur-xl">
-              <p className="text-[9px] text-slate-500">PICKUP</p>
-              <p className="max-w-[140px] truncate text-xs font-bold">
-                {pickup || "Pickup point"}
-              </p>
-            </div>
-
-            <div className="absolute right-[6%] top-[43%] rounded-xl border border-white/10 bg-[#101D2C]/95 px-3 py-2 shadow-xl backdrop-blur-xl">
-              <p className="text-[9px] text-slate-500">DESTINATION</p>
-              <p className="max-w-[140px] truncate text-xs font-bold">
-                {drop || "Your destination"}
-              </p>
-            </div>
-
-            {/* Central message */}
-            <div className="absolute left-1/2 top-[24%] -translate-x-1/2 text-center">
-              <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200 shadow-[0_0_35px_rgba(34,211,238,.2)]">
-                <Navigation size={25} />
-              </div>
-              <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
-                Your city network
-              </p>
-            </div>
-
-            {/* Map bottom panel */}
-            <div className="absolute bottom-5 left-5 right-5 rounded-[22px] border border-white/10 bg-[#091421]/90 p-5 backdrop-blur-2xl sm:bottom-7 sm:left-7 sm:right-7 sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[2px] text-cyan-300">
-                    Travel made smarter
-                  </p>
-                  <h3 className="mt-1 text-xl font-black sm:text-2xl">
-                    Wherever life takes you.
-                  </h3>
-                </div>
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cyan-300/10 text-cyan-200">
-                  <MapPin size={22} />
-                </div>
-              </div>
-
-              <p className="mt-3 max-w-md text-xs leading-6 text-slate-400">
-                Select your pickup and destination to prepare your
-                journey. Live routes, driver positions and traffic
-                will appear here after map integration.
-              </p>
-
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {[
-                  { icon: ShieldCheck, label: "Safety focused" },
-                  { icon: Zap, label: "Easy booking" },
-                  { icon: Star, label: "Ride choices" }
-                ].map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="rounded-xl border border-white/[0.07] bg-white/[0.035] px-2 py-3 text-center"
-                  >
-                    <Icon size={16} className="mx-auto text-cyan-300" />
-                    <p className="mt-2 text-[9px] font-semibold text-slate-400">
-                      {label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+         
         </section>
 
         {/* Recent rides */}
