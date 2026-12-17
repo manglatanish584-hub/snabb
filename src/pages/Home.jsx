@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MapPin,
@@ -130,6 +130,34 @@ const getRoadDistance = async (pickup, drop) => {
 };
 
 export default function Home() {
+  useEffect(() => {
+      if (!navigator.geolocation) {
+        setError("Your browser does not support location.");
+        return;
+      }
+
+      setLocationLoading(true);
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+
+          setPickup(
+            `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
+          );
+
+          setLocationLoading(false);
+        },
+        () => {
+          setLocationLoading(false);
+          setError("Please allow location access or enter pickup manually.");
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+        }
+      );
+    }, []);
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
 

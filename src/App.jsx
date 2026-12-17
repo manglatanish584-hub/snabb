@@ -2,7 +2,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
-
+import { supabase } from "./lib/supabase";
+import { useEffect } from "react";
 
 
 
@@ -18,6 +19,16 @@ const Loader = () => (
 );
 
 function App() {
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Supabase connection error:", error.message);
+      } else {
+        console.log("Supabase connected successfully!");
+      }
+    });
+  }, []);
+
   return (
     <BrowserRouter>
       <Navbar />
@@ -27,15 +38,15 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/my-rides" element={<MyRides />}  />
+            <Route path="/my-rides" element={<MyRides />} />
             <Route path="/driver" element={<DriverDashboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
-
           </Routes>
         </Suspense>
       </main>
     </BrowserRouter>
   );
-}
+};
+
 
 export default App;

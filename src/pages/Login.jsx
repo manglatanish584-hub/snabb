@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
 
 const Login = () => {
+  const navigate = useNavigate();
   // Mode State: true for Login, false for Sign Up
   const [isLogin, setIsLogin] = useState(true);
   
@@ -60,7 +62,7 @@ const Login = () => {
     // Simulate API Call
     setTimeout(() => {
       setIsLoading(false);
-      alert(isLogin ? "Logged In Successfully!" : "Account Created Successfully!");
+      navigate("/");
     }, 1500);
   };
 
