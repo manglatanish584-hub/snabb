@@ -22,11 +22,14 @@ function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) {
-        console.error("Supabase connection error:", error.message);
+        console.error("Supabase session error:", error.message);
       } else {
-        console.log("Supabase connected successfully!");
+        console.log(
+          data.session ? "Session active (persisted)" : "No active session"
+        );
       }
     });
+
   }, []);
 
   return (

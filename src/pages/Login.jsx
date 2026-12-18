@@ -1,7 +1,50 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
+
+const friendlyAuthError = (message = "") => {
+  const text = message.toLowerCase();
+  if (text.includes("invalid login credentials")) {
+    return "Email ya password galat hai.";
+  }
+  if (text.includes("user already registered")) {
+    return "Ye email pehle se registered hai. Sign In karo.";
+  }
+  if (text.includes("email not confirmed")) {
+    return "Apna email verify karke Sign In karo.";
+  }
+  if (text.includes("password")) {
+    return "Password kam se kam 6 characters ka hona chahiye.";
+  }
+  if (text.includes("rate limit") || text.includes("too many")) {
+    return "Bahut attempts ho gaye. Thodi der baad try karo.";
+  }
+  return message || "Kuch galat ho gaya. Dobara try karo.";
+};
+
+const ensureProfile = async (user, name) => {
+  if (!user?.id) return;
+
+  const { data: existing, error: selectError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (selectError) throw selectError;
+  if (existing) return;
+
+  const { error: insertError } = await supabase.from("profiles").insert({
+    id: user.id,
+    name: name || user.user_metadata?.full_name || user.user_metadata?.name || null,
+    role: "rider",
+  });
+
+  // Race condition / trigger se pehle hi row ban gaya ho to duplicate ignore karo.
+  if (insertError && insertError.code !== "23505") throw insertError;
+};
 
 const Login = () => {
   const navigate = useNavigate();
@@ -44,26 +87,74 @@ const Login = () => {
   const strengthColors = ["bg-red-500", "bg-orange-500", "bg-yellow-400", "bg-green-500"];
   const strengthText = ["Weak", "Fair", "Good", "Strong"];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    
-    // Simple Validation Simulation
-    if (!e.target.email.value || !e.target.password.value) {
+
+    const email = e.target.email.value.trim();
+    const password = e.target.password.value;
+    const name = e.target.name?.value?.trim();
+
+    if (!email || !password) {
       setError("Please fill in all required fields.");
       return;
     }
-    if (!isLogin && e.target.password.value !== e.target.confirmPassword.value) {
-      setError("Passwords do not match.");
+    if (!isLogin && (!name || password !== e.target.confirmPassword.value)) {
+      setError("Full name bharo aur passwords match karo.");
       return;
     }
 
     setIsLoading(true);
-    // Simulate API Call
-    setTimeout(() => {
+
+    try {
+      if (isLogin) {
+        // REAL SIGN IN
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+        if (!data.session || !data.user) {
+          throw new Error("Login complete nahi hua. Dobara try karo.");
+        }
+
+        // Session available hai, ab RLS-safe profile ensure karo.
+        await ensureProfile(data.user, null);
+      } else {
+        // REAL SIGN UP
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { name, full_name: name },
+          },
+        });
+        if (error) throw error;
+
+        // Duplicate signup: Supabase kabhi-kabhi user return karta hai with empty identities.
+        if (data.user?.identities && data.user.identities.length === 0) {
+          setError("Ye email pehle se registered hai. Sign In karo.");
+          return;
+        }
+
+        // Email confirmation ON ho to session nahi milta.
+        // Tab unauthenticated profile insert mat karo (RLS block karega).
+        if (data.session?.user) {
+          await ensureProfile(data.session.user, name);
+        } else {
+          setError(
+            "Account ban gaya! Email verify karke Sign In karo. Profile pehle login ke baad banega."
+          );
+          return;
+        }
+      }
+
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(friendlyAuthError(err.message));
+    } finally {
       setIsLoading(false);
-      navigate("/");
-    }, 1500);
+    }
   };
 
   return (
