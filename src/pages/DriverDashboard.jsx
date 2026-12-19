@@ -1,5 +1,6 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { supabase } from "../lib/supabase";
 import {
   Power,
   MapPin,
@@ -18,6 +19,26 @@ export default function DriverDashboard() {
   const [requestStatus, setRequestStatus] = useState("requested");
   const [activeRide, setActiveRide] = useState(false);
 
+  const [ user, setUser] = useState(null);
+  const [locationError, setLocationError] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+  const [driverCoords, setDriverCoords] = useState(null);
+
+  useEffect(() => {
+    const getSessionUser = async () => {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error || !data.session?.user) {
+        setLocationError("Please login first.");
+        return;
+      }
+      setUser(data.session.user);
+    };
+
+    getSessionUser();
+  }, []);
+
   const handleAccept = () => {
     setRequestStatus("accepted");
     setActiveRide(true);
@@ -32,10 +53,83 @@ export default function DriverDashboard() {
     setRequestStatus("completed");
   };
 
-  const handleOnlineToggle = () => {
-    setIsOnline(!isOnline);
-    setRequestStatus("requested");
-    setActiveRide(false);
+  const handleOnlineToggle = async () => {
+    if (!user) {
+      setLocationError("Please login first.");
+      return;
+    }
+
+    setLocationError("");
+
+    if (isOnline) {
+      setIsUpdating(true);
+      const { error } = await supabase
+        .from("driver_locations")
+        .update({
+          is_online: false,
+          last_seen: new Date().toISOString(),
+        })
+        .eq("driver_id", user.id);
+
+      if (error) {
+        setLocationError(error.message);
+      } else {
+        setIsOnline(false);
+        setDriverCoords(null);
+      }
+
+      setIsUpdating(false);
+      return;
+    }
+
+    // Rider apni pickup location Home page par alag se deta hai.
+    // Driver se location tab mangte hain jab wo Go Online dabaye.
+    setShowLocationPrompt(true);
+  };
+
+  const startDriverGps = () => {
+    setShowLocationPrompt(false);
+
+    if (!navigator.geolocation) {
+      setLocationError("GPS is not supported by your browser.");
+      return;
+    }
+
+    setIsUpdating(true);
+    setLocationError("");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+
+        const { error } = await supabase
+          .from("driver_locations")
+          .upsert({
+            driver_id: user.id,
+            lat: latitude,
+            lng: longitude,
+            is_online: true,
+            last_seen: new Date().toISOString(),
+          });
+
+        if (error) {
+          setLocationError(error.message);
+        } else {
+          setDriverCoords({ latitude, longitude });
+          setIsOnline(true);
+        }
+
+        setIsUpdating(false);
+      },
+      (error) => {
+        setLocationError(error.message);
+        setIsUpdating(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+      }
+    );
   };
 
   return (
@@ -84,14 +178,15 @@ export default function DriverDashboard() {
 
           <button
             onClick={handleOnlineToggle}
-            className={`flex items-center justify-center gap-3 px-7 py-4 rounded-2xl font-bold transition-all ${
+            disabled={isUpdating}
+            className={`flex items-center justify-center gap-3 px-7 py-4 rounded-2xl font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
               isOnline
                 ? "bg-red-500 hover:bg-red-600"
                 : "bg-cyan-400 hover:bg-cyan-300 text-black"
             }`}
           >
             <Power size={20} />
-            {isOnline ? "GO OFFLINE" : "GO ONLINE"}
+            {isUpdating ? "PLEASE WAIT..." : isOnline ? "GO OFFLINE" : "GO ONLINE"}
           </button>
         </section>
 
@@ -111,8 +206,19 @@ export default function DriverDashboard() {
                 ? "You can now receive demo ride requests."
                 : "Go online when you are ready to accept rides."}
             </p>
+            {isOnline && driverCoords && (
+              <p className="text-cyan-300/80 text-xs mt-1">
+                GPS: {driverCoords.latitude.toFixed(6)}, {driverCoords.longitude.toFixed(6)}
+              </p>
+            )}
           </div>
         </div>
+
+        {locationError && (
+          <p className="text-red-400 text-sm mb-5">
+            {locationError}
+          </p>
+        )}
 
         {/* Statistics */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -309,6 +415,38 @@ export default function DriverDashboard() {
         </footer>
 
       </main>
+
+      {/* Driver location consent — Go Online dabane par alag se maangi jati hai */}
+      {showLocationPrompt && (
+        <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#101827] p-6 shadow-2xl">
+            <MapPin className="text-cyan-400" size={28} />
+            <h3 className="mt-4 text-xl font-bold">Driver location required</h3>
+            <p className="mt-2 text-sm text-gray-400">
+              Go Online karte hi aapki live location maangi jaayegi taaki rider ko driver
+              tracking dikh sake. Rider apni pickup location Home page par alag se deta hai.
+            </p>
+            <p className="mt-2 text-xs text-gray-500">
+              Agar browser ne pehle hi location Allow ki ho to native popup nahi aayega —
+              yahi confirmation screen hai.
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setShowLocationPrompt(false)}
+                className="rounded-xl border border-white/10 py-3 font-bold text-gray-300 hover:bg-white/5"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={startDriverGps}
+                className="rounded-xl bg-cyan-400 py-3 font-bold text-black hover:bg-cyan-300"
+              >
+                Allow &amp; Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
