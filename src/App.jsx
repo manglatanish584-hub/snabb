@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
 import { supabase } from "./lib/supabase";
 import { useEffect } from "react";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 
 
@@ -41,8 +42,23 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/my-rides" element={<MyRides />} />
-            <Route path="/driver" element={<DriverDashboard />} />
+            <Route
+              path="/my-rides"
+              element={
+                <ProtectedRoute>
+                  <MyRides />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/driver"
+              element={
+                <ProtectedRoute>
+                  <DriverDashboard />
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

@@ -20,6 +20,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { supabase } from "../lib/supabase";
+
 // Ride pricing configuration
 const RIDES = [
   {
@@ -79,54 +81,88 @@ const getCoordinates = async (location) => {
     const latitude = Number(coordinateMatch[1]);
     const longitude = Number(coordinateMatch[2]);
 
-    if (
-      Math.abs(latitude) > 90 ||
-      Math.abs(longitude) > 180
-    ) {
+    if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
       throw new Error("Invalid latitude or longitude.");
     }
 
     return [longitude, latitude];
   }
 
-  // Geocoding using Photon / OpenStreetMap data
-  const response = await fetch(
-    `https://photon.komoot.io/api/?q=${encodeURIComponent(location)}&limit=1`
-  );
+  const query = encodeURIComponent(location.trim());
 
-  if (!response.ok) {
-    throw new Error("Location search failed. Please try again.");
+  // 1) Photon (OpenStreetMap) geocoder
+  try {
+    const response = await fetch(
+      `https://photon.komoot.io/api/?q=${query}&limit=1`
+    );
+    if (response.ok) {
+      const data = await response.json();
+      const coords = data.features?.[0]?.geometry?.coordinates;
+      if (Array.isArray(coords) && coords.length >= 2) return coords;
+    }
+  } catch {
+    // fall through to Nominatim
   }
 
-  const data = await response.json();
-
-  if (!data.features?.length) {
-    throw new Error(`Location not found: ${location}`);
+  // 2) Fallback: Nominatim geocoder
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`,
+      { headers: { Accept: "application/json" } }
+    );
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data) && data[0]?.lon && data[0]?.lat) {
+        return [Number(data[0].lon), Number(data[0].lat)];
+      }
+    }
+  } catch {
+    // fall through
   }
 
-  return data.features[0].geometry.coordinates;
+  throw new Error(`Location not found: ${location}. Try a more specific name.`);
 };
 
-// Calculate actual road route distance using OSRM
+const getStraightLineKm = (start, end) => {
+  const toRad = (v) => (v * Math.PI) / 180;
+  const [lon1, lat1] = start;
+  const [lon2, lat2] = end;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+// Calculate road distance using OSRM, with straight-line fallback
 const getRoadDistance = async (pickup, drop) => {
   const start = await getCoordinates(pickup);
   const end = await getCoordinates(drop);
 
-  const response = await fetch(
-    `https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${end[0]},${end[1]}?overview=false`
-  );
+  try {
+    const response = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${end[0]},${end[1]}?overview=false`
+    );
 
-  if (!response.ok) {
-    throw new Error("Could not calculate road distance.");
+    if (response.ok) {
+      const data = await response.json();
+      if (data.code === "Ok" && data.routes?.length) {
+        return data.routes[0].distance / 1000;
+      }
+    }
+  } catch {
+    // fall back to straight-line estimate
   }
 
-  const data = await response.json();
-
-  if (data.code !== "Ok" || !data.routes?.length) {
-    throw new Error("No road route found between these locations.");
+  // Fallback: straight-line distance * 1.25 road factor
+  const straight = getStraightLineKm(start, end);
+  if (Number.isFinite(straight) && straight > 0) {
+    return straight * 1.25;
   }
 
-  return data.routes[0].distance / 1000;
+  throw new Error("Could not calculate distance. Please try different locations.");
 };
 
 export default function Home() {
@@ -289,8 +325,10 @@ export default function Home() {
     setCurrentStep(3);
   };
 
-  // Create demo booking
-  const handleBooking = () => {
+
+
+  // Save booking to Supabase
+  const handleBooking = async () => {
     if (distanceKm === null) {
       setError("Please calculate your route first.");
       setCurrentStep(1);
@@ -300,24 +338,61 @@ export default function Home() {
     setError("");
     setLoading(true);
 
-    const newRide = {
-      id: "SNB-" + Date.now().toString().slice(-7),
-      pickup,
-      drop,
-      ride: ride.name,
-      price: ride.price,
-      distance: distanceKm,
-      payment: payment.toUpperCase(),
-      date: new Date().toLocaleString(),
-    };
+    try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
-    // Demo booking only
-    setTimeout(() => {
+      if (sessionError) throw sessionError;
+
+      const user = session?.user;
+      if (!user) {
+        setError("Please log in before booking a ride.");
+        return;
+      }
+
+      const { data: savedRide, error: insertError } = await supabase
+        .from("rides")
+        .insert({
+          rider_id: user.id,
+          pickup: pickup.trim(),
+          drop: drop.trim(),
+          ride_type: ride.name,
+          fare: ride.price,
+          status: "requested",
+          distance_km: Number(distanceKm.toFixed(2)),
+          payment_method: payment,
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      const newRide = {
+        id: savedRide.id,
+        pickup: savedRide.pickup,
+        drop: savedRide.drop ?? savedRide.destination ?? drop.trim(),
+        ride: savedRide.ride_type ?? ride.name,
+        price: Number(savedRide.fare ?? ride.price),
+        distance: Number(savedRide.distance_km ?? distanceKm),
+        payment: String(savedRide.payment_method ?? payment).toUpperCase(),
+        date: savedRide.created_at
+          ? new Date(savedRide.created_at).toLocaleString()
+          : new Date().toLocaleString(),
+      };
+
       setRides((old) => [newRide, ...old]);
       setBooking(newRide);
+
+    } catch (err) {
+      console.error("Booking error:", err);
+      setError(err.message || "Booking failed. Please try again.");
+    } finally {
       setLoading(false);
-    }, 700);
+    }
   };
+
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#070B14] text-white">
@@ -751,6 +826,12 @@ export default function Home() {
                     </motion.button>
                   </div>
 
+                  {error && (
+                    <p className="mt-3 text-center text-sm text-rose-400">
+                      {error}
+                    </p>
+                  )}
+
                   <p className="mt-3 text-center text-[9px] text-slate-600">
                     Prototype mode · No real payment or driver dispatch
                   </p>
@@ -936,7 +1017,7 @@ export default function Home() {
               </div>
 
               <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[2px] text-emerald-300">
-                Demo booking created
+                Booking confirmed
               </p>
 
               <h2 className="mt-2 text-center text-2xl font-black">
@@ -944,7 +1025,7 @@ export default function Home() {
               </h2>
 
               <p className="mt-2 text-center text-xs leading-5 text-slate-400">
-                This prototype has recorded your booking locally.
+                Your ride request has been saved. You can track it in My Rides.
                 No driver has been assigned and no payment was processed.
               </p>
 

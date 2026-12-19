@@ -15,7 +15,7 @@ import "../styles/DriverDashboard.css";
 
 export default function DriverDashboard() {
   const [isOnline, setIsOnline] = useState(false);
-  const [requestStatus, setRequestStatus] = useState("pending");
+  const [requestStatus, setRequestStatus] = useState("requested");
   const [activeRide, setActiveRide] = useState(false);
 
   const handleAccept = () => {
@@ -34,7 +34,7 @@ export default function DriverDashboard() {
 
   const handleOnlineToggle = () => {
     setIsOnline(!isOnline);
-    setRequestStatus("pending");
+    setRequestStatus("requested");
     setActiveRide(false);
   };
 
@@ -209,7 +209,7 @@ export default function DriverDashboard() {
               </div>
             )}
 
-            {isOnline && requestStatus === "pending" && (
+            {isOnline && requestStatus === "requested" && (
               <div className="bg-[#172337] border border-cyan-400/20 rounded-2xl p-5">
                 <div className="flex justify-between items-center">
                   <span className="text-cyan-400 text-xs font-bold">

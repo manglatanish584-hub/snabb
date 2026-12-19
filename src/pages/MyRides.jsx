@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useState , useEffect} from "react";
+import { supabase}  from  "../lib/supabase";
 import { Link } from "react-router-dom";
 import {
   Bike,
@@ -15,70 +16,104 @@ import {
 
 import "../styles/MyRides.css";
 
-const rides = [
-  {
-    id: 1,
-    type: "Bike",
-    pickup: "Home",
-    drop: "Railway Station",
-    date: "09 Dec 2026",
-    time: "10:30 AM",
-    price: 50,
-    status: "Completed",
-    icon: Bike,
-  },
-  {
-    id: 2,
-    type: "Auto",
-    pickup: "City Mall",
-    drop: "Home",
-    date: "08 Dec 2026",
-    time: "05:15 PM",
-    price: 100,
-    status: "Completed",
-    icon: Truck,
-  },
-  {
-    id: 3,
-    type: "Cab",
-    pickup: "Office",
-    drop: "Airport",
-    date: "10 Dec 2026",
-    time: "09:00 AM",
-    price: 180,
-    status: "Upcoming",
-    icon: CarFront,
-  },
-  {
-    id: 4,
-    type: "Bike",
-    pickup: "Market",
-    drop: "Home",
-    date: "07 Dec 2026",
-    time: "07:20 PM",
-    price: 50,
-    status: "Cancelled",
-    icon: Bike,
-  },
-];
+
+
+const getRideIcon = (type) => {
+  switch (type?.toLowerCase()) {
+    case "bike":
+      return Bike;
+    case "auto":
+      return Truck;
+    case "cab":
+    case "mini":
+    case "premium":
+      return CarFront;
+    default:
+      return CarFront;
+  }
+};
 
 function MyRides() {
   const [activeFilter, setActiveFilter] = useState("All");
+  const [rides, setRides] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filters = ["All", "Completed", "Upcoming", "Cancelled"];
+  // Fetch logged-in user's rides
+  useEffect(() => {
+    const fetchRides = async () => {
+      try {
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = session?.user;
+        if (!user) {
+          setRides([]);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("rides")
+          .select("*")
+          .eq("rider_id", user.id)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const formattedRides = data.map((ride) => ({
+          id: ride.id,
+          type: ride.ride_type || "Cab",
+          pickup: ride.pickup,
+          drop: ride.drop,
+          date: new Date(ride.created_at).toLocaleDateString("en-IN"),
+          time: new Date(ride.created_at).toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          price: Number(ride.fare),
+          status:
+            ride.status?.toLowerCase() === "requested"
+              ? "Upcoming"
+              : ride.status,
+          icon: getRideIcon(ride.ride_type),
+        }));
+
+        setRides(formattedRides);
+      } catch (err) {
+        console.error("Fetch rides error:", err);
+        setError(err.message || "Unable to load rides.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRides();
+  }, []);
+
+  // Statistics
+  const completedRides = rides.filter(
+    (ride) => ride.status === "Completed"
+  ).length;
+
+  const totalSpent = rides.reduce(
+    (total, ride) => total + ride.price,
+    0
+  );
+
+  // Ride filters
+  const filters = ["All", "Upcoming", "Completed", "Cancelled"];
 
   const filteredRides =
     activeFilter === "All"
       ? rides
       : rides.filter((ride) => ride.status === activeFilter);
 
-  const completedRides = rides.filter(
-    (ride) => ride.status === "Completed"
-  ).length;
 
-  const totalSpent = rides
-    .filter((ride) => ride.status === "Completed")
-    .reduce((total, ride) => total + ride.price, 0);
+
 
   return (
      
@@ -156,6 +191,8 @@ function MyRides() {
           </p>
         </div>
 
+        
+
         {/* Filters */}
         <div className="flex flex-wrap gap-3 mb-7">
           {filters.map((filter) => (
@@ -174,128 +211,141 @@ function MyRides() {
         </div>
 
         {/* Ride Cards */}
-        <div className="space-y-5">
+        {!loading && !error && (
+          <div className="space-y-5">
 
-          {filteredRides.length > 0 ? (
-            filteredRides.map((ride) => {
-              const RideIcon = ride.icon;
+           {filteredRides.length > 0 ? (
+              filteredRides.map((ride) => {
+                const RideIcon = ride.icon;
 
-              return (
-                <div
-                  key={ride.id}
-                  className="bg-white/[0.05] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-cyan-400/40 transition"
-                >
+                return (
+                  <div
+                    key={ride.id}
+                    className="bg-white/[0.05] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-cyan-400/40 transition"
+                  >
 
-                  <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+                    <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
 
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-xl bg-cyan-400/10 flex items-center justify-center text-cyan-400">
-                        <RideIcon size={28} />
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-xl bg-cyan-400/10 flex items-center justify-center text-cyan-400">
+                          <RideIcon size={28} />
+                        </div>
+
+                        <div>
+                          <h3 className="text-lg font-bold">
+                            {ride.type} Ride
+                          </h3>
+
+                          <p className="text-sm text-gray-400">
+                            Ride #{ride.id}
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
-                        <h3 className="text-lg font-bold">
-                          {ride.type} Ride
-                        </h3>
+                      <span
+                        className={`px-4 py-2 rounded-full text-xs font-bold ${
+                          ride.status === "Completed"
+                            ? "bg-green-500/10 text-green-400"
+                            : ride.status === "Upcoming"
+                            ? "bg-blue-500/10 text-blue-400"
+                            : "bg-red-500/10 text-red-400"
+                        }`}
+                      >
+                        {ride.status}
+                      </span>
 
-                        <p className="text-sm text-gray-400">
-                          Ride #{ride.id}
-                        </p>
-                      </div>
                     </div>
 
-                    <span
-                      className={`px-4 py-2 rounded-full text-xs font-bold ${
-                        ride.status === "Completed"
-                          ? "bg-green-500/10 text-green-400"
-                          : ride.status === "Upcoming"
-                          ? "bg-blue-500/10 text-blue-400"
-                          : "bg-red-500/10 text-red-400"
-                      }`}
-                    >
-                      {ride.status}
-                    </span>
+                    {/* Locations */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+
+                      <div className="flex items-start gap-3">
+                        <MapPin className="text-green-400 mt-1" size={19} />
+
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase">
+                            Pickup
+                          </p>
+
+                          <p className="font-semibold mt-1">
+                            {ride.pickup}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <MapPin className="text-red-400 mt-1" size={19} />
+
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase">
+                            Drop
+                          </p>
+
+                          <p className="font-semibold mt-1">
+                            {ride.drop}
+                          </p>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <div className="border-t border-white/10 pt-5 flex flex-wrap justify-between items-center gap-4">
+
+                      <div className="flex flex-wrap gap-5 text-sm text-gray-400">
+
+                        <div className="flex items-center gap-2">
+                          <CalendarDays size={16} />
+                          {ride.date}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Clock size={16} />
+                          {ride.time}
+                        </div>
+
+                      </div>
+
+                      <div className="text-xl font-black text-cyan-400">
+                        ₹{ride.price}
+                      </div>
+
+                    </div>
 
                   </div>
+                );
+              })
+            ) : (
+              <div className="text-center py-16 bg-white/[0.04] border border-white/10 rounded-2xl">
+                <Route size={45} className="text-gray-500 mx-auto mb-4" />
 
-                  {/* Locations */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+                <h3 className="text-xl font-bold">
+                  No {activeFilter} Rides
+                </h3>
 
-                    <div className="flex items-start gap-3">
-                      <MapPin className="text-green-400 mt-1" size={19} />
-
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase">
-                          Pickup
-                        </p>
-
-                        <p className="font-semibold mt-1">
-                          {ride.pickup}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <MapPin className="text-red-400 mt-1" size={19} />
-
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase">
-                          Drop
-                        </p>
-
-                        <p className="font-semibold mt-1">
-                          {ride.drop}
-                        </p>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  <div className="border-t border-white/10 pt-5 flex flex-wrap justify-between items-center gap-4">
-
-                    <div className="flex flex-wrap gap-5 text-sm text-gray-400">
-
-                      <div className="flex items-center gap-2">
-                        <CalendarDays size={16} />
-                        {ride.date}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Clock size={16} />
-                        {ride.time}
-                      </div>
-
-                    </div>
-
-                    <div className="text-xl font-black text-cyan-400">
-                      ₹{ride.price}
-                    </div>
-
-                  </div>
-
-                </div>
-              );
-            })
-          ) : (
-            <div className="text-center py-16 bg-white/[0.04] border border-white/10 rounded-2xl">
-              <Route size={45} className="text-gray-500 mx-auto mb-4" />
-
-              <h3 className="text-xl font-bold">
-                No {activeFilter} Rides
-              </h3>
-
-              <p className="text-gray-400 mt-2">
-                No rides found in this category.
-              </p>
+                <p className="text-gray-400 mt-2">
+                  No rides found in this category.
+                </p>
+              </div>
+            )}  
             </div>
-          )}
+        )}
+        
 
-        </div>
+        
 
-        <p className="text-xs text-gray-500 mt-8 text-center">
-          Demo ride history — sample data for frontend preview.
-        </p>
+        {loading && (
+          <p className="text-center text-cyan-400 py-10">
+            Loading your rides...
+          </p>
+        )}
 
+        {error && (
+          <p className="text-center text-red-400 py-10">
+            Error: {error}
+          </p>
+        )}
+
+       
       </div>
     </div>
   );
