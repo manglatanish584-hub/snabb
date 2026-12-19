@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 "use client";
+=======
+>>>>>>> 4223fbd (0703)
 
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -9,17 +12,22 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-export default function Navbar() {
+export default function Navbar({ isLoginPage }) {
   const [isOpen, setIsOpen] = useState(false);
+<<<<<<< HEAD
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [user, setUser] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+=======
+  const [user, setUser] = useState(null);
+>>>>>>> 4223fbd (0703)
 
   const location = useLocation();
   const navigate = useNavigate();
 
+<<<<<<< HEAD
   // 1. Auth State (Supabase + Demo Fallback)
   useEffect(() => {
     const checkDemo = () => {
@@ -76,6 +84,38 @@ export default function Navbar() {
     setIsOpen(false);
   }, [location.pathname]);
 
+=======
+  useEffect(() => {
+    let mounted = true;
+
+    const getSession = async () => {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error) {
+        console.error("Session error:", error.message);
+        return;
+      }
+
+      setUser(data.session?.user ?? null);
+    };
+
+    getSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+>>>>>>> 4223fbd (0703)
   const links = [
     { name: "Home", path: "/" },
     { name: "My Rides", path: "/my-rides" },
@@ -86,10 +126,18 @@ export default function Navbar() {
 
   const handleAboutClick = () => {
     setIsOpen(false);
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4223fbd (0703)
     if (location.pathname !== "/") {
       navigate("/#about");
       return;
     }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4223fbd (0703)
     document.getElementById("about")?.scrollIntoView({
       behavior: "smooth",
       block: "start",
@@ -98,6 +146,7 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
+<<<<<<< HEAD
       localStorage.removeItem("snabb_demo_user");
       const { error } = await supabase.auth.signOut();
       if (error && !localStorage.getItem("snabb_demo_user")) {
@@ -139,13 +188,179 @@ export default function Navbar() {
 
         {/* Ambient Corner Glow */}
         <div className="absolute -top-10 left-1/4 w-40 h-20 bg-cyan-500/10 blur-2xl rounded-full pointer-events-none" />
+=======
+      const { error } = await supabase.auth.signOut();
+
+      if (error) throw error;
+
+      setIsOpen(false);
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Logout error:", error.message);
+      alert("Logout failed. Please try again.");
+    }
+  };
+
+  return (
+    <div
+      className={`fixed z-50 flex ${
+        isLoginPage
+          ? "top-0 left-0 bottom-0 w-64 px-4 py-4"
+          : "top-0 left-0 right-0 w-full justify-center px-4 pt-4"
+      }`}
+    >
+      <nav
+        className={`w-full bg-white/[0.03] backdrop-blur-[40px] border border-white/10 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] px-6 py-3 flex relative overflow-hidden ${
+          isLoginPage
+            ? "h-full flex-col items-start justify-start gap-8"
+            : "max-w-5xl items-center justify-between"
+        }`}
+      >
+        {/* Top Glare */}
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+
+        {/* Logo */}
+        <Link
+          to="/"
+          className="text-2xl font-black text-white tracking-tighter z-10"
+          onClick={() => setIsOpen(false)}
+        >
+          Snabb<span className="text-cyan-400">.</span>
+        </Link>
+
+        {/* Desktop Links */}
+        <div
+          className={`hidden md:flex items-center gap-8 z-10 ${
+            isLoginPage
+              ? "flex-col items-start gap-5 w-full"
+              : ""
+          }`}
+        >
+          {links.map((link) =>
+            link.name === "About" ? (
+              <button
+                key={link.name}
+                onClick={handleAboutClick}
+                className="text-sm font-medium text-gray-300 hover:text-white transition-colors"
+              >
+                {link.name}
+              </button>
+            ) : (
+              <Link
+                key={link.name}
+                to={link.path}
+                onClick={() => setIsOpen(false)}
+                className={`text-sm font-medium transition-colors ${
+                  location.pathname === link.path
+                    ? "text-cyan-400"
+                    : "text-gray-300 hover:text-white"
+                }`}
+              >
+                {link.name}
+              </Link>
+            )
+          )}
+        </div>
+
+        {/* Right Actions */}
+        <div
+          className={`hidden md:flex items-center gap-4 z-10 ${
+            isLoginPage
+              ? "flex-col items-start w-full"
+              : ""
+          }`}
+        >
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-gray-300 hover:text-red-400 transition-colors"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="text-sm font-medium text-gray-300 hover:text-white transition-colors"
+            >
+              Log in
+            </Link>
+          )}
+>>>>>>> 4223fbd (0703)
 
         {/* Navbar Row */}
         <div className="flex items-center justify-between gap-3 relative z-10">
           
           {/* LEFT: Brand Logo */}
           <Link
+<<<<<<< HEAD
             to="/"
+=======
+            to="/book"
+            className="bg-white text-black px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-gray-200 transition-colors"
+          >
+            <CarFront size={16} />
+            Book Ride
+          </Link>
+        </div>
+
+        {/* Mobile Toggle */}
+        <button
+          className="md:hidden text-white z-10"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle menu"
+        >
+          {isOpen ? <X /> : <Menu />}
+        </button>
+      </nav>
+
+      {/* Mobile Menu */}
+      {isOpen && (
+        <div className="absolute top-24 left-4 right-4 bg-[#0a1120]/95 backdrop-blur-xl border border-white/10 rounded-2xl p-4 md:hidden flex flex-col gap-2">
+          {links.map((link) =>
+            link.name === "About" ? (
+              <button
+                key={link.name}
+                onClick={handleAboutClick}
+                className="text-left px-4 py-3 rounded-xl text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+              >
+                {link.name}
+              </button>
+            ) : (
+              <Link
+                key={link.name}
+                to={link.path}
+                onClick={() => setIsOpen(false)}
+                className={`px-4 py-3 rounded-xl text-sm transition-colors ${
+                  location.pathname === link.path
+                    ? "text-cyan-400 bg-white/5"
+                    : "text-gray-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {link.name}
+              </Link>
+            )
+          )}
+
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="text-left px-4 py-3 rounded-xl text-sm text-red-400 hover:bg-white/5 transition-colors"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setIsOpen(false)}
+              className="px-4 py-3 rounded-xl text-sm text-cyan-400 hover:bg-white/5 transition-colors"
+            >
+              Log in
+            </Link>
+          )}
+
+          <Link
+            to="/book"
+>>>>>>> 4223fbd (0703)
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-2.5 group shrink-0"
           >
@@ -161,6 +376,7 @@ export default function Navbar() {
               </span>
             </div>
           </Link>
+<<<<<<< HEAD
 
           {/* CENTER: Desktop Navigation Links */}
           <div className="hidden lg:flex items-center gap-1 bg-black/25 border border-white/5 rounded-full px-1.5 py-1">
@@ -466,5 +682,10 @@ export default function Navbar() {
         )}
       </AnimatePresence>
     </header>
+=======
+        </div>
+      )}
+    </div>
+>>>>>>> 4223fbd (0703)
   );
 }
