@@ -356,7 +356,6 @@ export default function Home() {
   };
 
   // Save booking to Supabase
-  
   const handleBooking = async () => {
     if (distanceKm === null) {
       setError("Please calculate your route first.");
@@ -375,11 +374,24 @@ export default function Home() {
 
       if (sessionError) throw sessionError;
 
-      // Real Supabase login is required
-      const user = session?.user;
+      // Real Supabase login OR demo user fallback (matches Navbar logic)
+      let user = session?.user;
+
+      // Fallback to demo user stored in localStorage (matches Navbar logic)
+      if (!user) {
+        const demo = getDemoUser();
+        if (demo) {
+          user = {
+            id: demo.id || "demo-rider",
+            email: demo.email || "demo@snabb.in",
+            user_metadata: demo.user_metadata || { full_name: "Demo Rider", role: "rider" },
+          };
+        }
+      }
 
       if (!user) {
-        throw new Error("Please login with your Supabase account before booking.");
+        setError("Please log in before booking a ride.");
+        return;
       }
 
       const { data: savedRide, error: insertError } = await supabase
@@ -429,7 +441,6 @@ export default function Home() {
     }
   };
 
-   
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#070B14] text-white">
 
