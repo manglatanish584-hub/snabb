@@ -203,6 +203,23 @@ const getDemoUser = () => {
 };
 
 export default function Home() {
+  const [pickup, setPickup] = useState("");
+  const [drop, setDrop] = useState("");
+
+  const [selectedRide, setSelectedRide] = useState("auto");
+  const [payment, setPayment] = useState("cash");
+  const [currentStep, setCurrentStep] = useState(1);
+
+  const [distanceKm, setDistanceKm] = useState(null);
+  const [distanceLoading, setDistanceLoading] = useState(false);
+
+  const [booking, setBooking] = useState(null);
+  const [rides, setRides] = useState([]);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
+
   useEffect(() => {
     if (!navigator.geolocation) {
       setError("Your browser does not support location.");
@@ -228,23 +245,6 @@ export default function Home() {
       }
     );
   }, []);
-
-  const [pickup, setPickup] = useState("");
-  const [drop, setDrop] = useState("");
-
-  const [selectedRide, setSelectedRide] = useState("auto");
-  const [payment, setPayment] = useState("cash");
-  const [currentStep, setCurrentStep] = useState(1);
-
-  const [distanceKm, setDistanceKm] = useState(null);
-  const [distanceLoading, setDistanceLoading] = useState(false);
-
-  const [booking, setBooking] = useState(null);
-  const [rides, setRides] = useState([]);
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [locationLoading, setLocationLoading] = useState(false);
 
   // Selected ride and its dynamic fare
   const selectedRideDetails =
@@ -427,15 +427,17 @@ export default function Home() {
       setBooking(newRide);
 
     } catch (err) {
-    console.error("Booking error:", err);
+      console.error("Booking error:", err);
 
-    setError(
-      err?.message ||
-      err?.error_description ||
-      JSON.stringify(err) ||
-      "Booking failed. Please try again."
-    );
-   
+      setError(
+        err?.message ||
+        err?.error_description ||
+        JSON.stringify(err) ||
+        "Booking failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
