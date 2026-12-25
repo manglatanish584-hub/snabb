@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -163,6 +162,16 @@ const getRoadDistance = async (pickup, drop) => {
   }
 
   throw new Error("Could not calculate distance. Please try different locations.");
+};
+
+// Get demo user from localStorage (fallback for instant demo login)
+const getDemoUser = () => {
+  try {
+    const raw = localStorage.getItem("snabb_demo_user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 };
 
 export default function Home() {
@@ -346,7 +355,20 @@ export default function Home() {
 
       if (sessionError) throw sessionError;
 
-      const user = session?.user;
+      let user = session?.user;
+
+      // Fallback to demo user stored in localStorage
+      if (!user) {
+        const demo = getDemoUser();
+        if (demo) {
+          user = {
+            id: demo.id || "demo-rider",
+            email: demo.email || "demo@snabb.in",
+            user_metadata: demo.user_metadata || { full_name: "Demo Rider", role: "rider" },
+          };
+        }
+      }
+
       if (!user) {
         setError("Please log in before booking a ride.");
         return;
