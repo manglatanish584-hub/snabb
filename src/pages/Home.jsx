@@ -356,6 +356,7 @@ export default function Home() {
   };
 
   // Save booking to Supabase
+  
   const handleBooking = async () => {
     if (distanceKm === null) {
       setError("Please calculate your route first.");
@@ -374,23 +375,11 @@ export default function Home() {
 
       if (sessionError) throw sessionError;
 
-      let user = session?.user;
-
-      // Fallback to demo user stored in localStorage
-      if (!user) {
-        const demo = getDemoUser();
-        if (demo) {
-          user = {
-            id: demo.id || "demo-rider",
-            email: demo.email || "demo@snabb.in",
-            user_metadata: demo.user_metadata || { full_name: "Demo Rider", role: "rider" },
-          };
-        }
-      }
+      // Real Supabase login is required
+      const user = session?.user;
 
       if (!user) {
-        setError("Please log in before booking a ride.");
-        return;
+        throw new Error("Please login with your Supabase account before booking.");
       }
 
       const { data: savedRide, error: insertError } = await supabase
@@ -413,11 +402,11 @@ export default function Home() {
       const newRide = {
         id: savedRide.id,
         pickup: savedRide.pickup,
-        drop: savedRide.drop ?? savedRide.destination ?? drop.trim(),
-        ride: savedRide.ride_type ?? ride.name,
-        price: Number(savedRide.fare ?? ride.price),
-        distance: Number(savedRide.distance_km ?? distanceKm),
-        payment: String(savedRide.payment_method ?? payment).toUpperCase(),
+        drop: savedRide.drop,
+        ride: savedRide.ride_type,
+        price: Number(savedRide.fare),
+        distance: Number(savedRide.distance_km),
+        payment: String(savedRide.payment_method).toUpperCase(),
         date: savedRide.created_at
           ? new Date(savedRide.created_at).toLocaleString()
           : new Date().toLocaleString(),
@@ -427,19 +416,20 @@ export default function Home() {
       setBooking(newRide);
 
     } catch (err) {
-      console.error("Booking error:", err);
+      console.error("Booking error details:", err);
 
       setError(
         err?.message ||
-        err?.error_description ||
-        JSON.stringify(err) ||
+        err?.details ||
         "Booking failed. Please try again."
       );
+
     } finally {
       setLoading(false);
     }
   };
 
+   
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#070B14] text-white">
 
