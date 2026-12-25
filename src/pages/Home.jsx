@@ -427,11 +427,15 @@ export default function Home() {
       setBooking(newRide);
 
     } catch (err) {
-      console.error("Booking error:", err);
-      setError(err.message || "Booking failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    console.error("Booking error:", err);
+
+    setError(
+      err?.message ||
+      err?.error_description ||
+      JSON.stringify(err) ||
+      "Booking failed. Please try again."
+    );
+   
   };
 
   return (
