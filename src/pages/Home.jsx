@@ -70,7 +70,7 @@ const PAYMENTS = [
 ];
 
 // Mock coordinates for common cities (fallback when geocoding APIs fail)
-const MOCK_COORDS: Record<string, [number, number]> = {
+const MOCK_COORDS = {
   "delhi": [77.2090, 28.6139],
   "new delhi": [77.2090, 28.6139],
   "gurugram": [77.0266, 28.4595],
@@ -85,7 +85,7 @@ const MOCK_COORDS: Record<string, [number, number]> = {
 };
 
 // Convert address into longitude and latitude
-const getCoordinates = async (location: string): Promise<[number, number]> => {
+const getCoordinates = async (location) => {
   const coordinateMatch = location.match(
     /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/
   );
@@ -149,8 +149,8 @@ const getCoordinates = async (location: string): Promise<[number, number]> => {
   throw new Error(`Location not found: ${location}. Try a more specific name.`);
 };
 
-const getStraightLineKm = (start: [number, number], end: [number, number]): number => {
-  const toRad = (v: number) => (v * Math.PI) / 180;
+const getStraightLineKm = (start, end) => {
+  const toRad = (v) => (v * Math.PI) / 180;
   const [lon1, lat1] = start;
   const [lon2, lat2] = end;
   const R = 6371;
@@ -163,7 +163,7 @@ const getStraightLineKm = (start: [number, number], end: [number, number]): numb
 };
 
 // Calculate road distance using OSRM, with straight-line fallback
-const getRoadDistance = async (pickup: string, drop: string): Promise<number> => {
+const getRoadDistance = async (pickup, drop) => {
   const start = await getCoordinates(pickup);
   const end = await getCoordinates(drop);
 
