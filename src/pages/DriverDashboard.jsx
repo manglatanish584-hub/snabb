@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect , useRef} from "react";
 import { supabase } from "../lib/supabase";
 import {
   Power,
@@ -13,6 +13,30 @@ import {
   TrendingUp,
 } from "lucide-react";
 import "../styles/DriverDashboard.css";
+import {
+  MapContainer, 
+  TileLayer,
+  CircleMarker,
+  useMap,
+} from "react-leaflet";
+
+import "leaflet/dist/leaflet.css";
+
+function RecenterMap({ position }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (position) {
+      map.setView(
+        [position.latitude, position.longitude],
+        16,
+        {animate: true}
+      );
+    }
+  }, [position, map]);
+
+  return null;
+}
 
 export default function DriverDashboard() {
   const [isOnline, setIsOnline] = useState(false);
@@ -24,16 +48,36 @@ export default function DriverDashboard() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [showLocationPrompt, setShowLocationPrompt] = useState(false);
   const [driverCoords, setDriverCoords] = useState(null);
+  const watchIdRef = useRef(null);
 
   useEffect(() => {
     const getSessionUser = async () => {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error || !data.session?.user) {
-        setLocationError("Please login first.");
-        return;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.user) {
+          setUser(data.session.user);
+          return;
+        }
+      } catch {
+        // fall back to demo user below
       }
-      setUser(data.session.user);
+
+      try {
+        const raw = localStorage.getItem("snabb_demo_user");
+        const demo = raw ? JSON.parse(raw) : null;
+        if (demo) {
+          setUser({
+            id: demo.id || "demo-rider",
+            email: demo.email || "demo@snabb.in",
+            user_metadata: demo.user_metadata || { full_name: "Demo Rider", role: "rider" },
+          });
+          return;
+        }
+      } catch {
+        // ignore
+      }
+
+      setLocationError("Please login first.");
     };
 
     getSessionUser();
@@ -63,6 +107,19 @@ export default function DriverDashboard() {
 
     if (isOnline) {
       setIsUpdating(true);
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+
+      // Demo account: local-only mode (no Supabase write)
+      if (user.id === "demo-rider") {
+        setIsOnline(false);
+        setDriverCoords(null);
+        setIsUpdating(false);
+        return;
+      }
+
       const { error } = await supabase
         .from("driver_locations")
         .update({
@@ -95,42 +152,68 @@ export default function DriverDashboard() {
       return;
     }
 
+    if (!user) {
+      setLocationError("Please login first.");
+      return;
+    }
+
     setIsUpdating(true);
     setLocationError("");
 
-    navigator.geolocation.getCurrentPosition(
+    watchIdRef.current = navigator.geolocation.watchPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
 
+        // Demo account: run in local-only mode so the dashboard works without a real Supabase driver row
+        if (user.id === "demo-rider") {
+          setDriverCoords({ latitude, longitude });
+          setIsOnline(true);
+          setIsUpdating(false);
+          return;
+        }
+
         const { error } = await supabase
           .from("driver_locations")
-          .upsert({
-            driver_id: user.id,
-            lat: latitude,
-            lng: longitude,
-            is_online: true,
-            last_seen: new Date().toISOString(),
-          });
+          .upsert(
+            {
+              driver_id: user.id,
+              lat: latitude,
+              lng: longitude,
+              is_online: true,
+              last_seen: new Date().toISOString(),
+            },
+            { onConflict: "driver_id" }
+          );
 
         if (error) {
           setLocationError(error.message);
-        } else {
-          setDriverCoords({ latitude, longitude });
-          setIsOnline(true);
+          setIsUpdating(false);
+          return;
         }
 
+        setDriverCoords({ latitude, longitude});
+        setIsOnline(true);
         setIsUpdating(false);
       },
       (error) => {
-        setLocationError(error.message);
+        setLocationError(error.message || "Unable to access location.");
         setIsUpdating(false);
       },
       {
         enableHighAccuracy: true,
-        timeout: 10000,
+        maximumAge: 5000,
+        timeout: 15000,
       }
     );
   };
+
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className="driver-dashboard min-h-screen bg-[#070B14] text-white">
@@ -271,19 +354,51 @@ export default function DriverDashboard() {
               <Navigation className="text-cyan-400" />
             </div>
 
-            <div className="driver-map">
-              <div className="map-road map-road-one" />
-              <div className="map-road map-road-two" />
-              <div className="map-road map-road-three" />
+            <div className="h-[320px] w-full overflow-hidden rounded-2xl">
+              {driverCoords ? (
+                <MapContainer
+                  center={[
+                    driverCoords.latitude,
+                    driverCoords.longitude,
+                  ]}
+                  zoom={16}
+                  scrollWheelZoom={false}
+                  className="h-full w-full"
+                >
+                  <TileLayer
+                    attribution='&copy; OpenStreetMap contributors'
+                    url="https://{s}.title.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
 
-              <div className="map-location">
-                <MapPin size={30} />
-              </div>
+                  <RecenterMap position={driverCoords} />
 
-              <div className="map-label">
-                <MapPin size={14} />
-                Your current location
-              </div>
+                  <CircleMarker
+                    center={[
+                      driverCoords.latitude,
+                      driverCoords.longitude,
+                    ]}
+                    radius={11}
+                    pathOptions={{
+                      color: "#ffffff",
+                      fillColor: "#22d3ee",
+                      fillOpacity: 1,
+                      weight: 3,
+                    }}
+                  />
+                </MapContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center bg-[#172337">
+                  <MapPin size={35} className="text-cyan-400"/>
+                  <p className="text-white font-semibold mt-3">
+                    Waiting for GPS location
+                  </p>
+                  <p className="text-gray-400 text-xs mt-2">
+                    Go Online to activate live tracking.
+                  </p>
+                </div>
+              )}
+
+                
             </div>
 
             <p className="text-gray-400 text-xs mt-4">

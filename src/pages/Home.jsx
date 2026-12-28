@@ -394,22 +394,40 @@ export default function Home() {
         return;
       }
 
-      const { data: savedRide, error: insertError } = await supabase
-        .from("rides")
-        .insert({
-          rider_id: user.id,
+      // Supabase na ho (demo mode) toh local booking create karo
+      let savedRide;
+      try {
+        const { data, error: insertError } = await supabase
+          .from("rides")
+          .insert({
+            rider_id: user.id,
+            pickup: pickup.trim(),
+            drop: drop.trim(),
+            ride_type: ride.name,
+            fare: ride.price,
+            status: "requested",
+            distance_km: Number(distanceKm.toFixed(2)),
+            payment_method: payment,
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+        savedRide = data;
+      } catch (supabaseErr) {
+        // Demo fallback: Supabase unavailable
+        console.warn("Supabase unavailable, using local demo booking:", supabaseErr.message);
+        savedRide = {
+          id: "demo-" + Date.now(),
           pickup: pickup.trim(),
           drop: drop.trim(),
           ride_type: ride.name,
           fare: ride.price,
-          status: "requested",
           distance_km: Number(distanceKm.toFixed(2)),
           payment_method: payment,
-        })
-        .select()
-        .single();
-
-      if (insertError) throw insertError;
+          created_at: new Date().toISOString(),
+        };
+      }
 
       const newRide = {
         id: savedRide.id,

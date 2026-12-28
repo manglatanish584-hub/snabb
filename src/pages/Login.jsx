@@ -137,6 +137,13 @@ const Login = () => {
     setIsLoading(true);
 
     setTimeout(() => {
+      localStorage.setItem(
+        "snabb_demo_user",
+        JSON.stringify({
+          email: DEMO_EMAIL,
+          user_metadata: { full_name: "Demo Rider", role: "rider", name: "Demo Rider" },
+        })
+      );
       setIsLoading(false);
       setSuccessMsg("Demo account se login successful!");
       setTimeout(() => {
@@ -179,6 +186,13 @@ const Login = () => {
       // 1. Demo Account Shortcut (Even if Supabase env is not configured)
       if (cleanEmail.toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD) {
         await new Promise((r) => setTimeout(r, 800));
+        localStorage.setItem(
+          "snabb_demo_user",
+          JSON.stringify({
+            email: DEMO_EMAIL,
+            user_metadata: { full_name: "Demo Rider", role: "rider", name: "Demo Rider" },
+          })
+        );
         setSuccessMsg("Welcome back! Demo session active.");
         setTimeout(() => {
           navigate("/", { replace: true });
@@ -667,12 +681,5 @@ const Login = () => {
     </div>
   );
 };
-
-
-localStorage.setItem("snabb_demo_user", JSON.stringify({
-  email: DEMO_EMAIL,
-  user_metadata: { full_name: "Demo Rider", role: "rider" }
-})); 
-
 
 export default Login;
