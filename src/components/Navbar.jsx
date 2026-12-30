@@ -170,7 +170,9 @@ export default function Navbar() {
   const links = [
   { name: "Home", path: "/" },
   { name: "My Rides", path: "/my-rides" },
-  { name: "Driver", path: "/driver" },
+  // Captain lives in the Next.js App Router (src/app/captain/*), so it needs
+  // a full-page navigation instead of React Router's client-side <Link>.
+  { name: "Captain", path: "/captain/register", isFullPage: true },
   { name: "About", path: "/#about" },
   { name: "Services", path: "/services" },
 ];
@@ -272,17 +274,29 @@ export default function Navbar() {
                     </button>
                   );
                 }
-                const isActive = location.pathname === link.path;
-                return (
+                const isActive = link.isFullPage
+                  ? location.pathname.startsWith("/captain")
+                  : location.pathname === link.path;
+                const linkClass = `relative px-4 py-1.5 rounded-full text-xs xl:text-sm font-semibold transition-all ${
+                  isActive
+                    ? "bg-cyan-400/15 text-cyan-300 border border-cyan-400/30"
+                    : "text-gray-300 hover:text-white hover:bg-white/5"
+                }`;
+                return link.isFullPage ? (
+                  <a
+                    key={link.name}
+                    href={link.path}
+                    onClick={() => setIsOpen(false)}
+                    className={linkClass}
+                  >
+                    {link.name}
+                  </a>
+                ) : (
                   <Link
                     key={link.name}
                     to={link.path}
                     onClick={() => setIsOpen(false)}
-                    className={`relative px-4 py-1.5 rounded-full text-xs xl:text-sm font-semibold transition-all ${
-                      isActive
-                        ? "bg-cyan-400/15 text-cyan-300 border border-cyan-400/30"
-                        : "text-gray-300 hover:text-white hover:bg-white/5"
-                    }`}
+                    className={linkClass}
                   >
                     {link.name}
                   </Link>
@@ -386,9 +400,9 @@ export default function Navbar() {
                         <Link to="/book" className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5">
                           <MapPin size={15} className="text-cyan-400" /> Book New Ride
                         </Link>
-                        <Link to="/driver" className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5">
+                        <a href="/captain/dashboard" className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5">
                           <Navigation size={15} className="text-cyan-400" /> Driver Mode
-                        </Link>
+                        </a>
                         <div className="h-px bg-white/10 my-1" />
                         <button onClick={handleLogout} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-red-400 hover:bg-red-500/10">
                           <LogOut size={15} /> Logout
@@ -467,17 +481,29 @@ export default function Navbar() {
                       </button>
                     );
                   }
-                  const isActive = location.pathname === link.path;
-                  return (
+                  const isActive = link.isFullPage
+                    ? location.pathname.startsWith("/captain")
+                    : location.pathname === link.path;
+                  const linkClass = `px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                    isActive
+                      ? "text-cyan-300 bg-cyan-400/15 border border-cyan-400/20"
+                      : "text-gray-300 hover:bg-white/5 hover:text-white"
+                  }`;
+                  return link.isFullPage ? (
+                    <a
+                      key={link.name}
+                      href={link.path}
+                      onClick={() => setIsOpen(false)}
+                      className={linkClass}
+                    >
+                      {link.name}
+                    </a>
+                  ) : (
                     <Link
                       key={link.name}
                       to={link.path}
                       onClick={() => setIsOpen(false)}
-                      className={`px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
-                        isActive
-                          ? "text-cyan-300 bg-cyan-400/15 border border-cyan-400/20"
-                          : "text-gray-300 hover:bg-white/5 hover:text-white"
-                      }`}
+                      className={linkClass}
                     >
                       {link.name}
                     </Link>
