@@ -1,86 +1,51 @@
 
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { lazy, Suspense, useState, useEffect } from "react";
+import React, { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+
 import Navbar from "./components/Navbar";
-import { supabase } from "./lib/supabase";
-import ProtectedRoute from "./components/ProtectedRoute";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import MyRides from "./pages/MyRides";
+import DriverDashboard from "./pages/DriverDashboard";
 
-const MyRides = lazy(() => import("./pages/MyRides"));
-const Home = lazy(() => import("./pages/Home"));
-const Login = lazy(() => import("./pages/Login"));
-const DriverDashboard = lazy(() => import("./pages/DriverDashboard"));
+import { AuthProvider } from "./contexts/AuthContext";
 
-const Loader = () => (
-  <div className="flex items-center justify-center h-[70vh]">
-    <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-  </div>
-);
+import "leaflet/dist/leaflet.css";
 
-function AppLayout() {
-  const location = useLocation();
-  const isLoginPage = location.pathname === "/login";
-
-  const [user, setUser] = useState(null);
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    const getSession = async () => {
-      const { data, error } = await supabase.auth.getSession();
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [pathname, hash]);
 
-      if (error) {
-        console.error("Session error:", error.message);
-        return;
-      }
+  return null;
+}
 
-      setUser(data.session?.user ?? null);
-    };
-
-    getSession();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
+function AppContent() {
   return (
     <>
-      <Navbar isLoginPage={isLoginPage} />
+      <ScrollToTop />
+      <Navbar />
 
-      <main
-        className={`min-h-screen bg-gray-50 dark:bg-gray-900 ${
-          isLoginPage ? "md:pl-64" : ""
-        }`}
-      >
-        <Suspense fallback={<Loader />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-
-            <Route path="/login" element={<Login />} />
-
-            <Route
-              path="/my-rides"
-              element={
-                <ProtectedRoute>
-                  <MyRides />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/driver"
-              element={
-                <ProtectedRoute>
-                  <DriverDashboard />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+      <main className="min-h-screen bg-[#050a14] text-white">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/my-rides" element={<MyRides />} />
+          <Route path="/book" element={<Home />} />
+          <Route path="/driver" element={<DriverDashboard />} />
+          <Route path="/services" element={<Home />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
     </>
   );
@@ -88,9 +53,11 @@ function AppLayout() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppLayout />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

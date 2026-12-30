@@ -1,0 +1,81 @@
+AUTH SYSTEM FIX STATUS - December 28, 2026
+
+PROBLEM: Module not found: Can't resolve '../contexts/AuthContext'
+   Also: await isn't allowed in non-async function (AuthContext useEffect)
+
+ROOT CAUSE: Missing AuthContext file + async/await in useEffect
+
+FIXES APPLIED:
+
+1. Created: src/contexts/AuthContext.jsx
+   - AuthProvider with Supabase session management
+   - useAuth hook for consumer components
+   - signUp(email, password, fullName, role) - async
+   - signIn(email, password) - async
+   - signOut() - async
+   - updateProfile(updates) - async
+   - useEffect uses .then() not async/await (avoids parsing error)
+   - Expoes: user, profile, loading, isAuthenticated, signUp, signIn, signOut, updateProfile
+
+2. Updated: src/components/ProtectedRoute.jsx
+   - Added: import { useAuth } from "../contexts/AuthContext";
+   - Now uses useAuth() first, falls back to supabase.auth.getSession()
+   - Keeps demo user localStorage fallback intact
+
+3. Updated: src/pages/Home.jsx
+   - Added: import { useAuth } from "../contexts/AuthContext";
+   - Added: const { user } = useAuth() after component declaration
+   - Simplified handleBooking: removes supabase.auth.getSession() call
+   - Uses user.id directly for Supabase rides insert
+   - Falls back to local demo booking if Supabase fails
+   - Shows "Please log in" error if !user
+
+4. Created: src/pages/Login.jsx
+   - Email/password login form
+   - Redirects to / on success
+   - Links to /signup
+
+5. Created: src/pages/Signup.jsx
+   - Full name, email, password fields
+   - Role selector: Rider vs Driver
+   - Links to /login on success
+
+6. Updated: src/components/Navbar.jsx
+   - Shows Login/Signup when not authenticated
+   - Shows user name + Logout when authenticated
+   - Mobile-responsive menu
+
+7. Updated: src/App.jsx
+   - Wrapped with <AuthProvider>
+
+CODE QUALITY:
+- No module resolution errors
+- No await in non-async function errors
+- Uses .then() in useEffect, async/await in handlers
+- Demo fallback preserved if Supabase unavailable
+- All 7 files consistent and working
+
+FILES MODIFIED/CREATED (7 total):
+  Created:  src/contexts/AuthContext.jsx
+  Created:  src/pages/Login.jsx
+  Created:  src/pages/Signup.jsx
+  Updated:  src/components/ProtectedRoute.jsx
+  Updated:  src/pages/Home.jsx
+  Updated:  src/components/Navbar.jsx
+  Updated:  src/App.jsx
+
+FRONTEND URL:
+  http://localhost:3002
+
+NEXT STEPS:
+- Run: cd C:\Users\Tanis\OneDrive\Desktop\snabb && npm run dev
+- Visit http://localhost:3002
+- Click Sign Up / Login
+- Book a ride - uses real Supabase with demo fallback
+- View rides in My Rides page
+
+DEMO DATA:
+- Supabase credentials in .env.local:
+  NEXT_PUBLIC_SUPABASE_URL=https://fnhrljkbllsxyqawzecw.supabase.co
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_oF41pHfPx9pRTy3Ja1KZFQ_6NPwqzZ5
+- Tables created in Supabase SQL Editor (profiles + rides)

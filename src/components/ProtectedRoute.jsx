@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { useAuth } from "../contexts/AuthContext";
 
 const getDemoUser = () => {
   if (typeof window === "undefined") return null;
@@ -15,21 +16,33 @@ const getDemoUser = () => {
 export default function ProtectedRoute({ children }) {
   const [allowed, setAllowed] = useState(undefined);
   const location = useLocation();
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
     let active = true;
 
     const checkAuth = async () => {
       try {
+        // Prefer AuthContext user if available
+        if (user) {
+          if (active) setAllowed(true);
+          return;
+        }
+
+        // Fallback to supabase session
         const { data } = await supabase.auth.getSession();
         const session = data?.session ?? null;
-        if (active) setAllowed(Boolean(session?.user) || Boolean(getDemoUser()));
+        if (active)
+          setAllowed(Boolean(session?.user) || Boolean(getDemoUser()));
       } catch {
         if (active) setAllowed(Boolean(getDemoUser()));
       }
     };
 
-    checkAuth();
+    // Wait for AuthContext to finish loading before falling back
+    if (!authLoading && !user) {
+      checkAuth();
+    }
 
     const {
       data: { subscription },
@@ -41,7 +54,7 @@ export default function ProtectedRoute({ children }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [user, authLoading]);
 
   if (allowed === undefined) {
     return (

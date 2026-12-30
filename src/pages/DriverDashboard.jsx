@@ -124,7 +124,7 @@ export default function DriverDashboard() {
         .from("driver_locations")
         .update({
           is_online: false,
-          last_seen: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })
         .eq("driver_id", user.id);
 
@@ -177,10 +177,10 @@ export default function DriverDashboard() {
           .upsert(
             {
               driver_id: user.id,
-              lat: latitude,
-              lng: longitude,
+              latitude,
+              longitude,
               is_online: true,
-              last_seen: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
             },
             { onConflict: "driver_id" }
           );
@@ -367,7 +367,7 @@ export default function DriverDashboard() {
                 >
                   <TileLayer
                     attribution='&copy; OpenStreetMap contributors'
-                    url="https://{s}.title.openstreetmap.org/{z}/{x}/{y}.png"
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
 
                   <RecenterMap position={driverCoords} />

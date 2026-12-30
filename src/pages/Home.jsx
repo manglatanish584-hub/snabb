@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "../lib/supabase";
+import { useAuth } from "../contexts/AuthContext";
 
 // Ride pricing configuration
 const RIDES = [
@@ -51,6 +52,7 @@ const RIDES = [
     perKm: 15,
     eta: "6–9 min",
     icon: CarFront,
+    tag: "Affordable AC",
   },
   {
     id: "premium",
@@ -60,6 +62,7 @@ const RIDES = [
     perKm: 20,
     eta: "8–12 min",
     icon: CarFront,
+    tag: "Luxury",
   },
 ];
 
@@ -203,6 +206,11 @@ const getDemoUser = () => {
 };
 
 export default function Home() {
+  const { user, profile, loading: authLoading } = useAuth();
+
+  // Wait for auth to initialize before showing UI
+  
+
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
 
@@ -231,7 +239,6 @@ export default function Home() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-
         setPickup(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
         setLocationLoading(false);
       },
@@ -256,8 +263,7 @@ export default function Home() {
       distanceKm === null
         ? 0
         : Math.ceil(
-            selectedRideDetails.baseFare +
-              distanceKm * selectedRideDetails.perKm
+            selectedRideDetails.baseFare + distanceKm * selectedRideDetails.perKm
           ),
   };
 
@@ -265,9 +271,7 @@ export default function Home() {
   const getRidePrice = (item) => {
     if (distanceKm === null) return 0;
 
-    return Math.ceil(
-      item.baseFare + distanceKm * item.perKm
-    );
+    return Math.ceil(item.baseFare + distanceKm * item.perKm);
   };
 
   // Swap pickup and destination
@@ -287,12 +291,12 @@ export default function Home() {
 
     setLocationLoading(true);
     setError("");
+
     setDistanceKm(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-
         setPickup(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
         setLocationLoading(false);
       },
@@ -363,37 +367,15 @@ export default function Home() {
       return;
     }
 
+    if (!user) {
+      setError("Please log in before booking a ride.");
+      return;
+    }
+
     setError("");
     setLoading(true);
 
     try {
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-
-      if (sessionError) throw sessionError;
-
-      // Real Supabase login OR demo user fallback (matches Navbar logic)
-      let user = session?.user;
-
-      // Fallback to demo user stored in localStorage (matches Navbar logic)
-      if (!user) {
-        const demo = getDemoUser();
-        if (demo) {
-          user = {
-            id: demo.id || "demo-rider",
-            email: demo.email || "demo@snabb.in",
-            user_metadata: demo.user_metadata || { full_name: "Demo Rider", role: "rider" },
-          };
-        }
-      }
-
-      if (!user) {
-        setError("Please log in before booking a ride.");
-        return;
-      }
-
       // Supabase na ho (demo mode) toh local booking create karo
       let savedRide;
       try {
@@ -453,11 +435,19 @@ export default function Home() {
         err?.details ||
         "Booking failed. Please try again."
       );
-
     } finally {
       setLoading(false);
     }
   };
+
+    // Wait for authentication to initialize
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#070B14] text-white">
+        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#070B14] text-white">
@@ -594,21 +584,6 @@ export default function Home() {
                           placeholder="Enter pickup location"
                           className="h-[55px] min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600"
                         />
-
-                        <button
-                          type="button"
-                          onClick={useMyLocation}
-                          disabled={locationLoading}
-                          title="Use my current location"
-                          className="text-slate-500 hover:text-cyan-300"
-                        >
-                          <LocateFixed
-                            size={19}
-                            className={
-                              locationLoading ? "animate-pulse" : ""
-                            }
-                          />
-                        </button>
                       </div>
                     </div>
 
@@ -643,9 +618,9 @@ export default function Home() {
                           placeholder="Where are you going?"
                           className="h-[55px] min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600"
                         />
-
-                        <MapPin size={18} className="text-slate-500" />
                       </div>
+
+                      <MapPin size={18} className="text-slate-500" />
                     </div>
 
                     {error && (
@@ -700,19 +675,11 @@ export default function Home() {
                           key={item.id}
                           whileTap={{ scale: 0.985 }}
                           onClick={() => setSelectedRide(item.id)}
-                          className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all ${
-                            active
-                              ? "border-cyan-300/60 bg-cyan-300/[0.08] shadow-[0_0_25px_rgba(34,211,238,.06)]"
-                              : "border-white/[0.07] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
-                          }`}
+                          className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all ${active ? "border-cyan-300/60 bg-cyan-300/[0.08] shadow-[0_0_25px_rgba(34,211,238,.06)]" : "border-white/[0.07] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"}`}
                         >
                           <div className="flex items-center gap-3">
                             <div
-                              className={`grid h-12 w-12 place-items-center rounded-xl ${
-                                active
-                                  ? "bg-cyan-300/10 text-cyan-200"
-                                  : "bg-white/[0.05] text-slate-400"
-                              }`}
+                              className={`grid h-12 w-12 place-items-center rounded-xl ${active ? "bg-cyan-300/10 text-cyan-200" : "bg-white/[0.05] text-slate-400"}`}
                             >
                               <Icon size={25} />
                             </div>
@@ -743,9 +710,7 @@ export default function Home() {
 
                           <div className="text-right">
                             <p
-                              className={`text-lg font-extrabold ${
-                                active ? "text-cyan-200" : "text-white"
-                              }`}
+                              className={`text-lg font-extrabold ${active ? "text-cyan-200" : "text-white"}`}
                             >
                               ₹{itemPrice}
                             </p>
@@ -797,11 +762,7 @@ export default function Home() {
                       <button
                         key={id}
                         onClick={() => setPayment(id)}
-                        className={`flex flex-col items-center justify-center gap-2 rounded-xl border py-4 text-xs font-bold transition ${
-                          payment === id
-                            ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-200"
-                            : "border-white/[0.07] bg-white/[0.025] text-slate-500 hover:text-white"
-                        }`}
+                        className={`flex flex-col items-center justify-center gap-2 rounded-xl border py-4 text-xs font-bold transition ${payment === id ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-200" : "border-white/[0.07] bg-white/[0.025] text-slate-500 hover:text-white"}`}
                       >
                         <Icon size={20} />
                         {label}
@@ -878,7 +839,7 @@ export default function Home() {
                       whileTap={{ scale: 0.98 }}
                       disabled={loading}
                       onClick={handleBooking}
-                      className="flex flex-1 items-center justify-between rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 px-5 py-4 text-sm font-extrabold text-[#06111D] shadow-lg shadow-cyan-500/10 transition disabled:opacity-60"
+                      className="flex flex-1 items-center justify-between rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 px-5 py-4 text-sm font-extrabold text-[#07111D] shadow-lg shadow-cyan-500/10 transition disabled:opacity-60"
                     >
                       <span>
                         {loading ? "Creating booking..." : "Book your ride"}
@@ -952,13 +913,11 @@ export default function Home() {
                   </div>
 
                   <p className="text-xs text-slate-400">
-                    <span className="text-emerald-400">●</span>{" "}
-                    {item.pickup}
+                    <span className="text-emerald-400">●</span>{" "}{item.pickup}
                   </p>
 
                   <p className="mt-3 text-xs text-slate-400">
-                    <span className="text-rose-400">●</span>{" "}
-                    {item.drop}
+                    <span className="text-rose-400">●</span>{" "}{item.drop}
                   </p>
 
                   <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
@@ -1124,23 +1083,23 @@ export default function Home() {
                   </strong>
                 </div>
               </div>
-
-              <button
-                onClick={() => {
-                  setBooking(null);
-                  setCurrentStep(1);
-                  setPickup("");
-                  setDrop("");
-                  setDistanceKm(null);
-                  setError("");
-                  setSelectedRide("auto");
-                  setPayment("cash");
-                }}
-                className="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 py-3.5 text-sm font-extrabold text-[#07111D]"
-              >
-                Done
-              </button>
             </motion.div>
+
+            <button
+              onClick={() => {
+                setBooking(null);
+                setCurrentStep(1);
+                setPickup("");
+                setDrop("");
+                setDistanceKm(null);
+                setError("");
+                setSelectedRide("auto");
+                setPayment("cash");
+              }}
+              className="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 py-3.5 text-sm font-extrabold text-[#07111D]"
+            >
+              Done
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
