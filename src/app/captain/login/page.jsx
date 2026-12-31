@@ -1,9 +1,15 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
-import { CarFront, Mail, Lock, ArrowRight } from "lucide-react";
+import {
+  CarFront,
+  Mail,
+  Lock,
+  ArrowRight,
+} from "lucide-react";
 
 export default function CaptainLogin() {
   const router = useRouter();
@@ -17,7 +23,9 @@ export default function CaptainLogin() {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !password) {
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
       setError("Please enter email and password.");
       return;
     }
@@ -27,16 +35,28 @@ export default function CaptainLogin() {
     try {
       const { data, error: loginError } =
         await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
 
-      if (loginError) throw loginError;
+      if (loginError) {
+        if (loginError.message.toLowerCase().includes("email not confirmed")) {
+          throw new Error(
+            "Please confirm your email before logging in."
+          );
+        }
+
+        throw loginError;
+      }
+
+      if (!data.user) {
+        throw new Error("Unable to verify your account.");
+      }
 
       const { data: profile, error: profileError } =
         await supabase
           .from("captain_profiles")
-          .select("*")
+          .select("id, full_name, vehicle_type, onboarding_status")
           .eq("id", data.user.id)
           .maybeSingle();
 
@@ -44,7 +64,14 @@ export default function CaptainLogin() {
 
       if (!profile) {
         await supabase.auth.signOut();
-        throw new Error("No Captain demo profile found.");
+        throw new Error(
+          "Captain profile not found. Please contact support."
+        );
+      }
+
+      if (data.user.user_metadata?.role !== "captain") {
+        await supabase.auth.signOut();
+        throw new Error("This account is not a Captain demo account.");
       }
 
       router.push("/captain/dashboard");
@@ -73,7 +100,7 @@ export default function CaptainLogin() {
           </h1>
 
           <p className="text-gray-400 text-sm mt-2">
-            Login to your Captain demo profile.
+            Login to your Captain prototype profile.
           </p>
         </div>
 
@@ -92,6 +119,8 @@ export default function CaptainLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
+                required
+                autoComplete="email"
                 className="w-full bg-[#0B1220] border border-white/10 rounded-xl py-3.5 pl-12 pr-4 outline-none focus:border-cyan-400"
               />
             </div>
@@ -110,13 +139,17 @@ export default function CaptainLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
+                required
+                autoComplete="current-password"
                 className="w-full bg-[#0B1220] border border-white/10 rounded-xl py-3.5 pl-12 pr-4 outline-none focus:border-cyan-400"
               />
             </div>
           </div>
 
           {error && (
-            <p className="text-red-400 text-sm">{error}</p>
+            <p className="text-red-400 text-sm">
+              {error}
+            </p>
           )}
 
           <button
@@ -131,7 +164,7 @@ export default function CaptainLogin() {
         </form>
 
         <p className="text-center text-gray-400 text-sm mt-6">
-          Demo profile only.
+          Captain onboarding prototype only.
         </p>
 
       </div>

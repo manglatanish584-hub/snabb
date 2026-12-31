@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate , useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -60,14 +60,11 @@ const ensureProfile = async (user, name, role = "rider") => {
 };
 
 const Login = () => {
-  let navigate;
-  try {
-    navigate = useNavigate();
-  } catch {
-    navigate = (path) => {
-      window.location.href = path;
-    };
-  }
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const redirectPath =
+    location.state?.from?.pathname || "/rider";
 
   const [isLogin, setIsLogin] = useState(true);
   const [role, setRole] = useState("rider");
@@ -232,9 +229,14 @@ const Login = () => {
         }
       }
 
-      setSuccessMsg(isLogin ? "Login successful! Redirecting..." : "Account created!");
+      setSuccessMsg(
+        isLogin
+          ? "Login successful! Redirecting..."
+          : "Account created!"
+      );
+
       setTimeout(() => {
-        navigate("/", { replace: true });
+        navigate(redirectPath, { replace: true });
       }, 700);
     } catch (err) {
       setError(friendlyAuthError(err.message));

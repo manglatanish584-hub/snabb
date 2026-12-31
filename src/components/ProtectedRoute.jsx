@@ -1,71 +1,69 @@
+
+"use client";
+
 import React, { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../contexts/AuthContext";
-
-const getDemoUser = () => {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem("snabb_demo_user");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
+import { Loader2 } from "lucide-react";
 
 export default function ProtectedRoute({ children }) {
-  const [allowed, setAllowed] = useState(undefined);
   const location = useLocation();
-  const { user, loading: authLoading } = useAuth();
+
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    let active = true;
+    let mounted = true;
 
-    const checkAuth = async () => {
-      try {
-        // Prefer AuthContext user if available
-        if (user) {
-          if (active) setAllowed(true);
-          return;
-        }
+    const checkSession = async () => {
+      const { data, error } = await supabase.auth.getSession();
 
-        // Fallback to supabase session
-        const { data } = await supabase.auth.getSession();
-        const session = data?.session ?? null;
-        if (active)
-          setAllowed(Boolean(session?.user) || Boolean(getDemoUser()));
-      } catch {
-        if (active) setAllowed(Boolean(getDemoUser()));
+      if (!mounted) return;
+
+      if (error) {
+        console.error("Session Error:", error);
+        setUser(null);
+      } else {
+        setUser(data.session?.user || null);
       }
+
+      setLoading(false);
     };
 
-    // Wait for AuthContext to finish loading before falling back
-    if (!authLoading && !user) {
-      checkAuth();
-    }
+    checkSession();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setAllowed(Boolean(session?.user) || Boolean(getDemoUser()));
+      if (!mounted) return;
+
+      setUser(session?.user || null);
+      setLoading(false);
     });
 
     return () => {
-      active = false;
+      mounted = false;
       subscription.unsubscribe();
     };
-  }, [user, authLoading]);
+  }, []);
 
-  if (allowed === undefined) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center h-[70vh]">
-        <div className="w-12 h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-[#050a14] text-cyan-400">
+        <Loader2 className="mr-3 animate-spin" size={22} />
+        Checking your session...
       </div>
     );
   }
 
-  if (!allowed) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
   return children;
