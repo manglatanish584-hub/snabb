@@ -1,23 +1,26 @@
+
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
+import { supabase } from "../lib/supabase";
 
 import {
   Bike,
   CarFront,
   Truck,
   Route,
-  Wallet,
   Search,
   ChevronDown,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  IndianRupee,
   RefreshCw,
+  Wallet,
+  XCircle,
+  UserRound,
+  ShieldCheck,
 } from "lucide-react";
 
 const filters = [
@@ -47,10 +50,7 @@ const getRideIcon = (type) => {
 const formatStatus = (status) => {
   if (!status) return "Unknown";
 
-  return (
-    status.charAt(0).toUpperCase() +
-    status.slice(1).toLowerCase()
-  );
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 };
 
 const formatCurrency = (amount) => {
@@ -59,14 +59,12 @@ const formatCurrency = (amount) => {
   })}`;
 };
 
-const formatDate = (dateValue) => {
-  if (!dateValue) return "Not available";
+const formatDate = (value) => {
+  if (!value) return "Not available";
 
-  const date = new Date(dateValue);
+  const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
+  if (Number.isNaN(date.getTime())) return "Not available";
 
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -75,14 +73,12 @@ const formatDate = (dateValue) => {
   });
 };
 
-const formatTime = (dateValue) => {
-  if (!dateValue) return "Not available";
+const formatTime = (value) => {
+  if (!value) return "Not available";
 
-  const date = new Date(dateValue);
+  const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
+  if (Number.isNaN(date.getTime())) return "Not available";
 
   return date.toLocaleTimeString("en-IN", {
     hour: "2-digit",
@@ -90,7 +86,27 @@ const formatTime = (dateValue) => {
   });
 };
 
-function MyRides() {
+const getStatusStyle = (status) => {
+  switch (String(status || "").toLowerCase()) {
+    case "completed":
+      return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+
+    case "requested":
+      return "bg-blue-500/15 text-blue-400 border-blue-500/30";
+
+    case "accepted":
+    case "ongoing":
+      return "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+
+    case "cancelled":
+      return "bg-red-500/15 text-red-400 border-red-500/30";
+
+    default:
+      return "bg-white/10 text-gray-300 border-white/10";
+  }
+};
+
+export default function MyRides() {
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -102,7 +118,13 @@ function MyRides() {
   const [expandedId, setExpandedId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Fetch rides from Supabase
+  // Demo Captain Profile
+  const [demoCaptain, setDemoCaptain] = useState({
+    name: "Not available",
+    vehicle: "Not selected",
+  });
+
+  // Fetch rider bookings and demo captain profile
   useEffect(() => {
     let isMounted = true;
 
@@ -116,19 +138,38 @@ function MyRides() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError) {
-          throw authError;
-        }
+        if (authError) throw authError;
 
         if (!user) {
           if (isMounted) {
             setIsLoggedIn(false);
             setRides([]);
           }
-
           return;
         }
 
+        // Fetch demo Captain profile
+        const {
+          data: captainData,
+          error: captainError,
+        } = await supabase
+          .from("demo_captain_profile")
+          .select("display_name, vehicle_type")
+          .eq("id", true)
+          .maybeSingle();
+
+        if (captainError) {
+          console.error("Demo Captain profile error:", captainError);
+        }
+
+        if (isMounted && captainData) {
+          setDemoCaptain({
+            name: captainData.display_name || "Not available",
+            vehicle: captainData.vehicle_type || "Not selected",
+          });
+        }
+
+        // Fetch rider bookings
         const { data, error: fetchError } = await supabase
           .from("rides")
           .select(
@@ -137,9 +178,7 @@ function MyRides() {
           .eq("rider_id", user.id)
           .order("created_at", { ascending: false });
 
-        if (fetchError) {
-          throw fetchError;
-        }
+        if (fetchError) throw fetchError;
 
         const formattedRides = (data || []).map((ride) => ({
           id: ride.id,
@@ -186,59 +225,57 @@ function MyRides() {
     };
   }, [reloadKey]);
 
-  // Database statistics
-  const completedRides = rides.filter(
-    (ride) => ride.status.toLowerCase() === "completed"
-  ).length;
+  // Ride statistics
+  const statistics = useMemo(() => {
+    const completed = rides.filter(
+      (ride) => ride.status.toLowerCase() === "completed"
+    );
 
-  const completedFareTotal = rides
-    .filter((ride) => ride.status.toLowerCase() === "completed")
-    .reduce((sum, ride) => sum + ride.price, 0);
+    const cancelled = rides.filter(
+      (ride) => ride.status.toLowerCase() === "cancelled"
+    );
+
+    const totalFare = completed.reduce(
+      (sum, ride) => sum + ride.price,
+      0
+    );
+
+    return {
+      total: rides.length,
+      completed: completed.length,
+      cancelled: cancelled.length,
+      totalFare,
+    };
+  }, [rides]);
 
   // Search and filters
-  const filteredRides = rides.filter((ride) => {
-    const matchesFilter =
-      activeFilter === "All" ||
-      ride.status.toLowerCase() === activeFilter.toLowerCase();
-
+  const filteredRides = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const matchesSearch =
-      String(ride.pickup || "").toLowerCase().includes(query) ||
-      String(ride.drop || "").toLowerCase().includes(query) ||
-      String(ride.type || "").toLowerCase().includes(query) ||
-      String(ride.id || "").toLowerCase().includes(query);String(ride.id).toLowerCase().includes(query);
+    return rides.filter((ride) => {
+      const matchesFilter =
+        activeFilter === "All" ||
+        ride.status.toLowerCase() === activeFilter.toLowerCase();
 
-    return matchesFilter && matchesSearch;
-  });
+      const matchesSearch = [
+        ride.pickup,
+        ride.drop,
+        ride.type,
+        String(ride.id),
+        ride.status,
+      ].some((value) =>
+        String(value || "").toLowerCase().includes(query)
+      );
 
-  // Status styling
-  const getStatusStyle = (status) => {
-    switch (String(status  || "" ).toLowerCase()) {
-      case "completed":
-        return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+      return matchesFilter && matchesSearch;
+    });
+  }, [rides, activeFilter, searchQuery]);
 
-      case "requested":
-        return "bg-blue-500/15 text-blue-400 border-blue-500/30";
-
-      case "accepted":
-      case "ongoing":
-        return "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
-
-      case "cancelled":
-        return "bg-red-500/15 text-red-400 border-red-500/30";
-
-      default:
-        return "bg-white/10 text-gray-300 border-white/10";
-    }
-  };
-
-  // Retry fetching records
   const handleRetry = () => {
     setReloadKey((previous) => previous + 1);
   };
 
-  // Unauthenticated state
+  // Authentication screen
   if (!loading && !isLoggedIn && !error) {
     return (
       <div className="min-h-screen bg-[#050a14] text-white flex items-center justify-center px-4 pt-28 pb-16">
@@ -257,7 +294,7 @@ function MyRides() {
           </p>
 
           <Link
-            to="/login"
+            href="/login"
             className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-500 text-[#050a14] font-bold py-3.5 rounded-xl"
           >
             Go to Login
@@ -270,7 +307,6 @@ function MyRides() {
 
   return (
     <div className="min-h-screen w-full bg-[#050a14] text-white px-4 sm:px-8 pt-28 pb-20 relative overflow-x-hidden">
-
       {/* Background */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:44px_44px]" />
@@ -281,7 +317,6 @@ function MyRides() {
       </div>
 
       <div className="max-w-6xl mx-auto relative z-10">
-
         {/* Header */}
         <div className="flex flex-wrap justify-between items-end gap-5 mb-8">
           <div>
@@ -313,7 +348,7 @@ function MyRides() {
             </button>
 
             <Link
-              to="/book"
+              href="/book"
               className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-[#050a14] font-black text-sm flex items-center gap-2"
             >
               Open Booking Demo
@@ -352,22 +387,29 @@ function MyRides() {
             {[
               {
                 label: "Total Rides",
-                value: rides.length,
+                value: statistics.total,
                 icon: <Route size={22} />,
                 color: "text-cyan-400",
                 bg: "bg-cyan-400/10",
               },
               {
                 label: "Completed Rides",
-                value: completedRides,
+                value: statistics.completed,
                 icon: <CheckCircle2 size={22} />,
                 color: "text-emerald-400",
                 bg: "bg-emerald-400/10",
               },
               {
-                label: "Total Bookings",
-                value: rides.length,
-                icon: <History size={22} />,
+                label: "Cancelled Rides",
+                value: statistics.cancelled,
+                icon: <XCircle size={22} />,
+                color: "text-red-400",
+                bg: "bg-red-400/10",
+              },
+              {
+                label: "Completed Fare Total",
+                value: formatCurrency(statistics.totalFare),
+                icon: <Wallet size={22} />,
                 color: "text-yellow-400",
                 bg: "bg-yellow-400/10",
               },
@@ -379,7 +421,7 @@ function MyRides() {
                 transition={{ delay: index * 0.07 }}
                 className="bg-[#0a1120]/70 backdrop-blur-xl border border-white/10 rounded-2xl p-5 hover:border-cyan-400/30 transition-all"
               >
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <p className="text-gray-400 text-xs font-semibold uppercase tracking-wider">
                     {stat.label}
                   </p>
@@ -389,7 +431,7 @@ function MyRides() {
                   </div>
                 </div>
 
-                <h2 className="text-3xl font-black mt-3 text-white">
+                <h2 className="text-2xl sm:text-3xl font-black mt-3 text-white break-words">
                   {stat.value}
                 </h2>
               </motion.div>
@@ -430,7 +472,7 @@ function MyRides() {
                 type="text"
                 placeholder="Search pickup, drop or ride..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 className="w-full bg-[#0a1120]/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50"
               />
             </div>
@@ -440,9 +482,9 @@ function MyRides() {
         {/* Loading */}
         {loading && (
           <div className="space-y-4">
-            {[1, 2, 3].map((n) => (
+            {[1, 2, 3].map((number) => (
               <div
-                key={n}
+                key={number}
                 className="h-36 rounded-3xl bg-white/[0.03] border border-white/5 animate-pulse"
               />
             ))}
@@ -487,9 +529,11 @@ function MyRides() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <span
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${getStatusStyle(ride.status)}`}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${getStatusStyle(
+                            ride.status
+                          )}`}
                         >
                           {ride.status}
                         </span>
@@ -550,37 +594,102 @@ function MyRides() {
                       </button>
 
                       {isExpanded && (
-                        <div className="mt-4 bg-black/40 border border-white/10 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                          <div>
-                            <p className="text-gray-500">
-                              Selected Payment Method
-                            </p>
+                        <div className="mt-4 space-y-4">
+                          {/* Booking Details */}
+                          <div className="bg-black/40 border border-white/10 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                            <div>
+                              <p className="text-gray-500">
+                                Selected Payment Method
+                              </p>
 
-                            <p className="font-bold text-white mt-1">
-                              {ride.payment}
-                            </p>
+                              <p className="font-bold text-white mt-1">
+                                {ride.payment}
+                              </p>
+                            </div>
+
+                            <div>
+                              <p className="text-gray-500">
+                                Recorded Distance
+                              </p>
+
+                              <p className="font-bold text-white mt-1">
+                                {ride.distance !== null &&
+                                Number.isFinite(ride.distance)
+                                  ? `${ride.distance.toFixed(2)} km`
+                                  : "Not recorded"}
+                              </p>
+                            </div>
+
+                            <div>
+                              <p className="text-gray-500">
+                                Recorded Fare
+                              </p>
+
+                              <p className="font-bold text-white mt-1">
+                                {formatCurrency(ride.price)}
+                              </p>
+                            </div>
                           </div>
 
-                          <div>
-                            <p className="text-gray-500">
-                              Estimated Distance
-                            </p>
+                          {/* Demo Captain Profile */}
+                          <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/[0.08] to-blue-500/[0.06] p-4 sm:p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                              <div className="flex items-center gap-2">
+                                <div className="w-10 h-10 rounded-xl bg-cyan-400/15 border border-cyan-400/20 flex items-center justify-center text-cyan-400">
+                                  <UserRound size={21} />
+                                </div>
 
-                            <p className="font-bold text-white mt-1">
-                              {ride.distance !== null
-                                ? `${ride.distance.toFixed(2)} km`
-                                : "Not recorded"}
-                            </p>
-                          </div>
+                                <div>
+                                  <h4 className="text-sm font-black text-white">
+                                    Captain Profile
+                                  </h4>
 
-                          <div>
-                            <p className="text-gray-500">
-                              Recorded Fare
-                            </p>
+                                  <p className="text-[10px] text-gray-400 mt-0.5">
+                                    Sample profile preview
+                                  </p>
+                                </div>
+                              </div>
 
-                            <p className="font-bold text-white mt-1">
-                              {formatCurrency(ride.price)}
-                            </p>
+                              <span className="px-3 py-1 rounded-full text-[10px] font-black tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/20">
+                                DEMO PROFILE
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="bg-black/20 rounded-xl p-3 border border-white/5">
+                                <p className="text-[10px] text-gray-500 uppercase tracking-wider">
+                                  Captain Name
+                                </p>
+
+                                <p className="text-sm font-bold text-white mt-1">
+                                  {demoCaptain.name}
+                                </p>
+                              </div>
+
+                              <div className="bg-black/20 rounded-xl p-3 border border-white/5">
+                                <p className="text-[10px] text-gray-500 uppercase tracking-wider">
+                                  Vehicle Type
+                                </p>
+
+                                <p className="text-sm font-bold text-white mt-1 capitalize">
+                                  {demoCaptain.vehicle}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-400/5 border border-amber-400/15 p-3">
+                              <ShieldCheck
+                                size={16}
+                                className="text-amber-300 shrink-0 mt-0.5"
+                              />
+
+                              <p className="text-[11px] leading-relaxed text-gray-300">
+                                This is a shared demo Captain profile for UI
+                                preview only. No captain is assigned to this
+                                booking, and these details do not represent
+                                verified driver information.
+                              </p>
+                            </div>
                           </div>
                         </div>
                       )}
@@ -608,7 +717,7 @@ function MyRides() {
 
                 {rides.length === 0 && (
                   <Link
-                    to="/book"
+                    href="/book"
                     className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-xl bg-cyan-400 text-[#050a14] font-bold text-xs"
                   >
                     Open Booking Demo
@@ -620,12 +729,14 @@ function MyRides() {
           </div>
         )}
 
+        {/* Demo Notice */}
         {!loading && !error && (
           <div className="mt-8 p-4 rounded-2xl bg-cyan-400/5 border border-cyan-400/15 text-center">
             <p className="text-xs text-gray-400">
               These are saved prototype booking records. Displayed fares
               and payment selections do not represent processed payments
-              or confirmed real-world rides.
+              or confirmed real-world rides. Captain profile previews are
+              also demonstrations and do not indicate an actual assignment.
             </p>
           </div>
         )}
@@ -633,5 +744,3 @@ function MyRides() {
     </div>
   );
 }
-
-export default MyRides;

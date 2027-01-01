@@ -53,6 +53,11 @@ export default function CaptainLogin() {
         throw new Error("Unable to verify your account.");
       }
 
+      if (data.user.user_metadata?.role !== "captain") {
+        await supabase.auth.signOut();
+        throw new Error("This account is not a Captain demo account.");
+      }
+
       const { data: profile, error: profileError } =
         await supabase
           .from("captain_profiles")
@@ -69,12 +74,15 @@ export default function CaptainLogin() {
         );
       }
 
-      if (data.user.user_metadata?.role !== "captain") {
-        await supabase.auth.signOut();
-        throw new Error("This account is not a Captain demo account.");
+      // Vehicle type check
+      if (!profile.vehicle_type) {
+        router.replace("/captain/vehicles");
+        return;
       }
 
-      router.push("/captain/dashboard");
+      // Vehicle selected: continue to dashboard
+      router.replace("/captain/dashboard");
+
     } catch (err) {
       setError(err.message || "Login failed.");
     } finally {

@@ -42,7 +42,7 @@ export default function CaptainVehicles() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Verify Captain and load saved vehicle
+  // Load authenticated Captain profile
   useEffect(() => {
     let isMounted = true;
 
@@ -81,13 +81,11 @@ export default function CaptainVehicles() {
 
         if (!isMounted) return;
 
-        if (
-          vehicles.some(
-            (vehicle) => vehicle.id === profile.vehicle_type
-          )
-        ) {
-          setSelected(profile.vehicle_type);
-        }
+        const savedVehicle = vehicles.find(
+          (vehicle) => vehicle.id === profile.vehicle_type
+        );
+
+        setSelected(savedVehicle ? savedVehicle.id : "");
       } catch (err) {
         console.error("Captain profile loading failed:", err);
 
@@ -110,6 +108,7 @@ export default function CaptainVehicles() {
     };
   }, [router]);
 
+  // Save and verify selected vehicle
   const handleContinue = async () => {
     if (!selected || loading) return;
 
@@ -146,6 +145,7 @@ export default function CaptainVehicles() {
         throw new Error("Captain profile not found.");
       }
 
+      // Update selected vehicle in Supabase
       const { data: updatedProfile, error: updateError } =
         await supabase
           .from("captain_profiles")
@@ -153,25 +153,28 @@ export default function CaptainVehicles() {
             vehicle_type: selected,
           })
           .eq("id", user.id)
-          .select("id")
+          .select("id, vehicle_type")
           .maybeSingle();
 
       if (updateError) throw updateError;
 
       if (!updatedProfile) {
         throw new Error(
-          "Vehicle could not be saved. Please check your Supabase UPDATE policy."
+          "Vehicle was not saved. Check the Captain UPDATE RLS policy."
         );
       }
 
-      try {
-        sessionStorage.setItem(
-          "snabb_demo_vehicle",
-          selected
+      // Verify the saved value
+      if (updatedProfile.vehicle_type !== selected) {
+        throw new Error(
+          "Vehicle save verification failed. Please try again."
         );
-      } catch {
-        // Session storage is optional.
       }
+
+      console.log(
+        "Captain vehicle saved successfully:",
+        updatedProfile.vehicle_type
+      );
 
       router.push("/captain/verification");
     } catch (err) {

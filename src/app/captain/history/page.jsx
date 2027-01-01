@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { supabase } from "../../../lib/supabase";
 import {
   ArrowLeft,
   CarFront,
@@ -10,68 +11,148 @@ import {
   CalendarDays,
   IndianRupee,
   Clock,
+  ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
-
-const demoRides = [
-  {
-    id: "SNB-1001",
-    pickup: "Sector 15, Faridabad",
-    drop: "NIT Market, Faridabad",
-    fare: 180,
-    date: "30 Dec 2026",
-    time: "10:30 AM",
-    status: "Completed",
-    vehicle: "Auto",
-  },
-  {
-    id: "SNB-1002",
-    pickup: "Badarpur Border",
-    drop: "Sector 21, Faridabad",
-    fare: 240,
-    date: "29 Dec 2026",
-    time: "04:15 PM",
-    status: "Cancelled",
-    vehicle: "Bike",
-  },
-  {
-    id: "SNB-1003",
-    pickup: "Old Faridabad Metro",
-    drop: "Surajkund",
-    fare: 210,
-    date: "28 Dec 2026",
-    time: "11:00 AM",
-    status: "Completed",
-    vehicle: "Auto",
-  },
-];
 
 export default function CaptainHistory() {
   const router = useRouter();
 
   const [filter, setFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [rides, setRides] = useState([]);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError) throw authError;
+
+      if (!user) {
+        router.replace("/captain/login");
+        return;
+      }
+
+      if (user.user_metadata?.role !== "captain") {
+        router.replace("/captain/login");
+        return;
+      }
+
+      // Captain-specific ride relationship is not yet confirmed.
+      // Do not use rider_id to fetch Captain ride history.
+      setRides([]);
+    } catch (err) {
+      console.error("Captain history loading failed:", err);
+      setError(err.message || "Unable to load ride history.");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
   const filteredRides = useMemo(() => {
-    if (filter === "All") return demoRides;
+    if (filter === "All") return rides;
 
-    return demoRides.filter(
-      (ride) => ride.status === filter
+    return rides.filter(
+      (ride) => ride.status?.toLowerCase() === filter.toLowerCase()
     );
-  }, [filter]);
+  }, [filter, rides]);
 
-  const totalRides = demoRides.length;
+  const totalRides = rides.length;
 
-  const completedRides = demoRides.filter(
-    (ride) => ride.status === "Completed"
+  const completedRides = rides.filter(
+    (ride) => ride.status?.toLowerCase() === "completed"
   );
 
-  const totalDemoEarnings = completedRides.reduce(
-    (total, ride) => total + ride.fare,
+  const cancelledRides = rides.filter(
+    (ride) => ride.status?.toLowerCase() === "cancelled"
+  ).length;
+
+  const totalEarnings = completedRides.reduce(
+    (total, ride) => total + Number(ride.fare || 0),
     0
   );
 
-  const cancelledRides = demoRides.filter(
-    (ride) => ride.status === "Cancelled"
-  ).length;
+  const formatDate = (dateValue) => {
+    if (!dateValue) return "Date unavailable";
+
+    return new Date(dateValue).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const formatTime = (dateValue) => {
+    if (!dateValue) return "Time unavailable";
+
+    return new Date(dateValue).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#070B14] flex items-center justify-center text-white">
+        <div className="text-center">
+          <CarFront
+            size={40}
+            className="text-cyan-400 mx-auto animate-pulse"
+          />
+          <p className="text-gray-400 mt-4">
+            Loading Captain history...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="min-h-screen bg-[#070B14] flex items-center justify-center text-white px-5">
+        <div className="w-full max-w-md bg-[#111B2B] border border-red-400/20 rounded-2xl p-7 text-center">
+          <ShieldCheck
+            size={40}
+            className="text-red-400 mx-auto mb-4"
+          />
+
+          <h2 className="text-xl font-bold">
+            History could not load
+          </h2>
+
+          <p className="text-sm text-red-300 mt-3">
+            {error}
+          </p>
+
+          <button
+            onClick={loadHistory}
+            className="mt-6 w-full flex items-center justify-center gap-2 bg-cyan-400 text-[#07111E] font-bold px-5 py-3 rounded-xl"
+          >
+            <RefreshCw size={17} />
+            Try Again
+          </button>
+
+          <button
+            onClick={() => router.push("/captain/dashboard")}
+            className="mt-3 w-full border border-white/10 text-gray-300 px-5 py-3 rounded-xl"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#070B14] text-white px-5 py-8 md:px-10">
@@ -99,12 +180,12 @@ export default function CaptainHistory() {
             </h1>
 
             <p className="text-gray-400 mt-2">
-              Your previous demo rides and trip details.
+              View ride records associated with your Captain account.
             </p>
           </div>
 
           <span className="w-fit px-3 py-1.5 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-xs font-bold">
-            SAMPLE DATA
+            DATABASE CONNECTION PENDING
           </span>
         </div>
 
@@ -114,36 +195,36 @@ export default function CaptainHistory() {
           <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <p className="text-gray-400 text-sm">
-                Total Demo Rides
+                Total Rides
               </p>
 
               <CarFront size={21} className="text-cyan-400" />
             </div>
 
-            <h2 className="text-3xl font-bold mt-3">
-              {totalRides}
+            <h2 className="text-2xl font-bold mt-3">
+              Not available
             </h2>
 
             <p className="text-xs text-gray-500 mt-2">
-              Sample ride count
+              Captain-linked records not connected
             </p>
           </div>
 
           <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <p className="text-gray-400 text-sm">
-                Demo Earnings
+                Earnings
               </p>
 
               <IndianRupee size={21} className="text-cyan-400" />
             </div>
 
-            <h2 className="text-3xl font-bold mt-3 text-cyan-400">
-              ₹{totalDemoEarnings}
+            <h2 className="text-2xl font-bold mt-3 text-cyan-400">
+              Not available
             </h2>
 
             <p className="text-xs text-gray-500 mt-2">
-              Completed sample rides only
+              No verified Captain earnings records
             </p>
           </div>
 
@@ -156,12 +237,12 @@ export default function CaptainHistory() {
               <Clock size={21} className="text-red-400" />
             </div>
 
-            <h2 className="text-3xl font-bold mt-3">
-              {cancelledRides}
+            <h2 className="text-2xl font-bold mt-3">
+              Not available
             </h2>
 
             <p className="text-xs text-gray-500 mt-2">
-              Sample cancelled rides
+              Captain ride records not connected
             </p>
           </div>
         </div>
@@ -186,136 +267,139 @@ export default function CaptainHistory() {
                 }`}
               >
                 {item}
-                {item === "All" && ` (${totalRides})`}
-                {item === "Completed" &&
-                  ` (${completedRides.length})`}
-                {item === "Cancelled" &&
-                  ` (${cancelledRides})`}
               </button>
             ))}
           </div>
         </div>
 
         {/* Ride List */}
-        <div className="space-y-4">
-          {filteredRides.map((ride) => (
-            <div
-              key={ride.id}
-              className="bg-[#111B2B] border border-white/10 rounded-2xl p-5 md:p-6 hover:border-cyan-400/20 transition"
-            >
-              {/* Ride Header */}
-              <div className="flex justify-between gap-3 flex-wrap mb-5">
-                <div className="flex items-center gap-3">
-                  <div className="bg-cyan-400/10 text-cyan-400 p-3 rounded-xl">
-                    <CarFront size={23} />
+        {filteredRides.length > 0 ? (
+          <div className="space-y-4">
+            {filteredRides.map((ride) => (
+              <div
+                key={ride.id}
+                className="bg-[#111B2B] border border-white/10 rounded-2xl p-5 md:p-6 hover:border-cyan-400/20 transition"
+              >
+                <div className="flex justify-between gap-3 flex-wrap mb-5">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-cyan-400/10 text-cyan-400 p-3 rounded-xl">
+                      <CarFront size={23} />
+                    </div>
+
+                    <div>
+                      <h3 className="font-bold">
+                        {ride.id}
+                      </h3>
+
+                      <p className="text-gray-400 text-sm">
+                        {ride.ride_type || "Ride"}
+                      </p>
+                    </div>
                   </div>
 
-                  <div>
-                    <h3 className="font-bold">
-                      {ride.id}
-                    </h3>
-
-                    <p className="text-gray-400 text-sm capitalize">
-                      {ride.vehicle} Demo
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`h-fit px-3 py-1 rounded-full text-xs font-semibold ${
-                    ride.status === "Completed"
-                      ? "bg-green-400/10 text-green-400"
-                      : "bg-red-400/10 text-red-400"
-                  }`}
-                >
-                  {ride.status}
-                </span>
-              </div>
-
-              {/* Route */}
-              <div className="space-y-4">
-                <div className="flex gap-3">
-                  <MapPin
-                    className="text-green-400 shrink-0"
-                    size={18}
-                  />
-
-                  <div>
-                    <p className="text-gray-500 text-xs mb-1">
-                      PICKUP
-                    </p>
-
-                    <p className="text-gray-300 text-sm">
-                      {ride.pickup}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <MapPin
-                    className="text-red-400 shrink-0"
-                    size={18}
-                  />
-
-                  <div>
-                    <p className="text-gray-500 text-xs mb-1">
-                      DROP
-                    </p>
-
-                    <p className="text-gray-300 text-sm">
-                      {ride.drop}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="border-t border-white/10 mt-5 pt-4 flex justify-between gap-3 flex-wrap">
-                <div className="flex gap-4 text-gray-400 text-xs flex-wrap">
-                  <span className="flex items-center gap-1">
-                    <CalendarDays size={14} />
-                    {ride.date}
-                  </span>
-
-                  <span className="flex items-center gap-1">
-                    <Clock size={14} />
-                    {ride.time}
+                  <span className="h-fit px-3 py-1 rounded-full text-xs font-semibold bg-green-400/10 text-green-400">
+                    {ride.status}
                   </span>
                 </div>
 
-                <p className="text-cyan-400 font-bold flex items-center">
-                  <IndianRupee size={16} />
-                  {ride.fare}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+                <div className="space-y-4">
+                  <div className="flex gap-3">
+                    <MapPin
+                      className="text-green-400 shrink-0"
+                      size={18}
+                    />
 
-        {/* Empty State */}
-        {filteredRides.length === 0 && (
-          <div className="text-center py-14 bg-[#111B2B] border border-white/10 rounded-2xl">
+                    <div>
+                      <p className="text-gray-500 text-xs mb-1">
+                        PICKUP
+                      </p>
+
+                      <p className="text-gray-300 text-sm">
+                        {ride.pickup || "Not available"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <MapPin
+                      className="text-red-400 shrink-0"
+                      size={18}
+                    />
+
+                    <div>
+                      <p className="text-gray-500 text-xs mb-1">
+                        DROP
+                      </p>
+
+                      <p className="text-gray-300 text-sm">
+                        {ride.drop || "Not available"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-white/10 mt-5 pt-4 flex justify-between gap-3 flex-wrap">
+                  <div className="flex gap-4 text-gray-400 text-xs flex-wrap">
+                    <span className="flex items-center gap-1">
+                      <CalendarDays size={14} />
+                      {formatDate(ride.created_at)}
+                    </span>
+
+                    <span className="flex items-center gap-1">
+                      <Clock size={14} />
+                      {formatTime(ride.created_at)}
+                    </span>
+                  </div>
+
+                  <p className="text-cyan-400 font-bold flex items-center">
+                    <IndianRupee size={16} />
+                    {Number(ride.fare || 0).toLocaleString("en-IN")}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-14 px-5 bg-[#111B2B] border border-white/10 rounded-2xl">
             <CarFront
-              size={35}
-              className="text-gray-500 mx-auto mb-3"
+              size={38}
+              className="text-gray-500 mx-auto mb-4"
             />
 
             <p className="text-gray-300 font-semibold">
-              No rides found
+              Captain ride records are not connected
             </p>
 
-            <p className="text-gray-500 text-sm mt-1">
-              There are no rides in this demo category.
+            <p className="text-gray-500 text-sm mt-2 max-w-lg mx-auto leading-relaxed">
+              Your Captain account is verified, but the database
+              does not yet have a confirmed relationship between
+              Captain accounts and ride records. No sample rides
+              are being displayed.
             </p>
           </div>
         )}
 
-        {/* Demo Notice */}
-        <div className="mt-8 p-4 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04]">
-          <p className="text-xs text-gray-400 text-center">
-            Demo only — these are illustrative sample rides,
-            not actual ride records or earnings.
-          </p>
+        {/* Information Notice */}
+        <div className="mt-8 p-5 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04]">
+          <div className="flex items-start gap-3">
+            <ShieldCheck
+              size={20}
+              className="text-cyan-400 shrink-0 mt-0.5"
+            />
+
+            <div>
+              <p className="text-sm text-gray-300 font-semibold">
+                Database information
+              </p>
+
+              <p className="text-xs text-gray-400 mt-2 leading-relaxed">
+                This page does not use rider records as Captain
+                rides. Captain-specific history and earnings will
+                only be displayed after a verified database
+                relationship is available.
+              </p>
+            </div>
+          </div>
         </div>
 
       </div>

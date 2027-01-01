@@ -1,4 +1,11 @@
-import { createContext, useContext, useState, useEffect } from "react";
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
 import { supabase } from "../lib/supabase";
 
 const AuthContext = createContext(null);
@@ -8,76 +15,141 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Initial session check
-    supabase.auth.getSession().then(({ data }) => {
-      const session = data?.session ?? null;
-      setUser(session?.user ?? null);
+  const fetchProfile = useCallback(async (userId) => {
+    if (!userId) {
+      setProfile(null);
+      return null;
+    }
 
-      if (session?.user) {
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .single()
-          .then(({ data: prof }) => setProfile(prof))
-          .then(() => setLoading(false));
-      } else {
-        setLoading(false);
-      }
-    });
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
 
-    // Listen for auth state changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .single()
-          .then(({ data: prof }) => setProfile(prof));
-      }
-    });
+    if (error) {
+      console.error("Profile fetch error:", error);
+      setProfile(null);
+      return null;
+    }
 
-    return () => subscription.unsubscribe();
+    setProfile(data);
+    return data;
   }, []);
 
-  const signUp = async (email, password, fullName, role) => {
-    const { data, error } = await supabase.auth.signUp({
+  useEffect(() => {
+    let active = true;
+
+    const initializeAuth = async () => {
+      try {
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
+        if (error) throw error;
+        if (!active) return;
+
+        const currentUser = session?.user ?? null;
+        setUser(currentUser);
+
+        if (currentUser) {
+          await fetchProfile(currentUser.id);
+        } else {
+          setProfile(null);
+        }
+      } catch (error) {
+        console.error("Auth initialization error:", error);
+
+        if (active) {
+          setUser(null);
+          setProfile(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+
+      const currentUser = session?.user ?? null;
+
+      setUser(currentUser);
+      setProfile(null);
+
+      if (currentUser) {
+        const userId = currentUser.id;
+
+        Promise.resolve().then(() => {
+          if (active) fetchProfile(userId);
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
+
+  const signUp = async (email, password, fullName, role = "rider") => {
+    return await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName, role: role || "rider" },
+        data: {
+          full_name: fullName,
+          name: fullName,
+          role,
+        },
       },
     });
-    return { data, error };
   };
 
   const signIn = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    return await supabase.auth.signInWithPassword({
       email,
       password,
     });
-    return { data, error };
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
+    const { error } = await supabase.auth.signOut();
+
+    if (!error) {
+      setUser(null);
+      setProfile(null);
+    }
+
+    return { error };
   };
 
   const updateProfile = async (updates) => {
-    if (!user) return { error: new Error("No user logged in") };
+    if (!user?.id) {
+      return {
+        data: null,
+        error: new Error("No user logged in"),
+      };
+    }
+
     const { data, error } = await supabase
       .from("profiles")
-      .upsert({ id: user.id, ...updates })
+      .upsert({
+        id: user.id,
+        ...updates,
+      })
       .select()
       .single();
-    if (!error && data) setProfile(data);
+
+    if (!error && data) {
+      setProfile(data);
+    }
+
     return { data, error };
   };
 
@@ -90,6 +162,7 @@ export function AuthProvider({ children }) {
     signIn,
     signOut,
     updateProfile,
+    fetchProfile,
   };
 
   return (

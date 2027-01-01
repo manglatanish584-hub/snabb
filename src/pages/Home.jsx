@@ -1,4 +1,4 @@
-import React, { useState, useEffect , useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MapPin,
@@ -404,6 +404,7 @@ export default function Home() {
       }
     }
   };
+
   // Continue to payment selection
   const continueToPayment = () => {
     if (
@@ -420,35 +421,32 @@ export default function Home() {
     setCurrentStep(3);
   };
 
-  // Save booking record to Supabase
+  // Save a prototype booking record to Supabase
   const handleBooking = async () => {
-    if (loading) return;
+    // Prevent duplicate submissions
+    if (bookingLock.current || loading) return;
 
     setError("");
 
+    // 1. Validate pickup and destination
     if (!pickup.trim() || !drop.trim()) {
       setError("Pickup and destination are required.");
       return;
     }
 
-    if (
-      pickup.trim().toLowerCase() ===
-      drop.trim().toLowerCase()
-    ) {
+    if (pickup.trim().toLowerCase() === drop.trim().toLowerCase()) {
       setError("Pickup and destination cannot be the same.");
       return;
     }
 
-    if (
-      isCoordinateInput(pickup) ||
-      isCoordinateInput(drop)
-    ) {
+    if (isCoordinateInput(pickup) || isCoordinateInput(drop)) {
       setError(
         "Please use approximate public place names for prototype testing."
       );
       return;
     }
 
+    // 2. Validate distance
     if (
       distanceKm === null ||
       !Number.isFinite(distanceKm) ||
@@ -459,19 +457,37 @@ export default function Home() {
       return;
     }
 
+    // 3. Validate fare
     if (!Number.isFinite(ride.price) || ride.price <= 0) {
       setError("Invalid fare estimate. Please select your ride again.");
       return;
     }
 
+    // 4. Validate payment preference
     if (!PAYMENTS.some((item) => item.id === payment)) {
       setError("Please select a valid payment preference.");
       return;
     }
 
+    bookingLock.current = true;
     setLoading(true);
 
     try {
+      // 5. Check existing Supabase session first
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!session?.user) {
+        throw new Error(
+          "Your login session is missing. Please log in again."
+        );
+      }
+
+      // 6. Verify authenticated user
       const {
         data: { user: authenticatedUser },
         error: authError,
@@ -481,30 +497,34 @@ export default function Home() {
 
       if (
         !authenticatedUser ||
+        authenticatedUser.id !== session.user.id ||
         authenticatedUser.id !== user?.id
       ) {
         throw new Error(
-          "Please sign in with your Supabase account again."
+          "Your login session changed. Please log in again."
         );
       }
 
-      const { data: savedRide, error: insertError } =
-        await supabase
-          .from("rides")
-          .insert({
-            rider_id: authenticatedUser.id,
-            pickup: pickup.trim(),
-            drop: drop.trim(),
-            ride_type: ride.name,
-            fare: ride.price,
-            status: "requested",
-            distance_km: Number(distanceKm.toFixed(2)),
-            payment_method: payment,
-          })
-          .select(
-            "id, pickup, drop, ride_type, fare, distance_km, payment_method, status, created_at"
-          )
-          .single();
+      // 7. Save prototype booking record
+      const {
+        data: savedRide,
+        error: insertError,
+      } = await supabase
+        .from("rides")
+        .insert({
+          rider_id: authenticatedUser.id,
+          pickup: pickup.trim(),
+          drop: drop.trim(),
+          ride_type: ride.name,
+          fare: ride.price,
+          status: "requested",
+          distance_km: Number(distanceKm.toFixed(2)),
+          payment_method: payment,
+        })
+        .select(
+          "id, pickup, drop, ride_type, fare, distance_km, payment_method, status, created_at"
+        )
+        .single();
 
       if (insertError) throw insertError;
 
@@ -512,6 +532,7 @@ export default function Home() {
         throw new Error("Booking record could not be verified.");
       }
 
+      // 8. Format saved record
       const newRide = {
         id: savedRide.id,
         pickup: savedRide.pickup,
@@ -528,19 +549,26 @@ export default function Home() {
           : new Date().toLocaleString(),
       };
 
-      setRides((old) => [
-        newRide,
-        ...old.filter((item) => item.id !== newRide.id),
-      ].slice(0, 5));
+      // 9. Update UI
+      setRides((old) =>
+        [
+          newRide,
+          ...old.filter((item) => item.id !== newRide.id),
+        ].slice(0, 5)
+      );
 
       setBooking(newRide);
+
     } catch (err) {
       console.error("Booking database error:", err);
 
       setError(
-        err.message || "Unable to save booking. Please try again."
+        err?.message ||
+        "Unable to save booking. Please try again."
       );
+
     } finally {
+      bookingLock.current = false;
       setLoading(false);
     }
   };
@@ -1033,7 +1061,6 @@ export default function Home() {
                 onClick={() => {
                   setRidesError("");
                   setRidesLoading(true);
-                  // The auth dependency effect handles normal refreshes.
                   window.location.reload();
                 }}
                 className="mt-4 rounded-lg border border-white/10 px-4 py-2 text-xs text-slate-300"

@@ -1,106 +1,23 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Bell,
-  CarFront,
-  Wallet,
-  UserRound,
-  Info,
-  CheckCheck,
-  Trash2,
   BellRing,
+  CheckCheck,
+  Info,
 } from "lucide-react";
-
-const initialNotifications = [
-  {
-    id: 1,
-    title: "New Demo Ride Request",
-    message: "A sample ride request is available in your dashboard.",
-    time: "10 minutes ago",
-    type: "ride",
-    read: false,
-  },
-  {
-    id: 2,
-    title: "Earnings Update",
-    message: "Your sample weekly earnings have been updated.",
-    time: "2 hours ago",
-    type: "earning",
-    read: false,
-  },
-  {
-    id: 3,
-    title: "Profile Reminder",
-    message: "You can review your demo Captain profile.",
-    time: "Yesterday",
-    type: "profile",
-    read: true,
-  },
-  {
-    id: 4,
-    title: "Welcome to Snabb",
-    message: "Your demo Captain dashboard is ready to explore.",
-    time: "2 days ago",
-    type: "info",
-    read: true,
-  },
-];
-
-const icons = {
-  ride: CarFront,
-  earning: Wallet,
-  profile: UserRound,
-  info: Info,
-};
-
-const STORAGE_KEY = "snabb_demo_notifications";
 
 export default function CaptainNotifications() {
   const router = useRouter();
 
-  const [notifications, setNotifications] = useState(
-    initialNotifications
-  );
-
   const [filter, setFilter] = useState("All");
-  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load demo notifications from sessionStorage
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-
-        if (Array.isArray(parsed)) {
-          setNotifications(parsed);
-        }
-      }
-    } catch {
-      console.error("Unable to load demo notifications.");
-    } finally {
-      setIsLoaded(true);
-    }
-  }, []);
-
-  // Save demo notifications
-  useEffect(() => {
-    if (!isLoaded) return;
-
-    try {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(notifications)
-      );
-    } catch {
-      console.error("Unable to save demo notifications.");
-    }
-  }, [notifications, isLoaded]);
+  // No verified notification records are connected yet.
+  const notifications = [];
 
   const unreadCount = notifications.filter(
     (item) => !item.read
@@ -116,35 +33,6 @@ export default function CaptainNotifications() {
       : filter === "Unread"
       ? notifications.filter((item) => !item.read)
       : notifications.filter((item) => item.read);
-
-  const markAllRead = () => {
-    setNotifications((prev) =>
-      prev.map((item) => ({
-        ...item,
-        read: true,
-      }))
-    );
-  };
-
-  const markRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, read: true }
-          : item
-      )
-    );
-  };
-
-  const deleteNotification = (id) => {
-    setNotifications((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
-  };
-
-  const clearAll = () => {
-    setNotifications([]);
-  };
 
   return (
     <main className="min-h-screen bg-[#070B14] text-white px-5 py-8 md:px-10">
@@ -172,7 +60,7 @@ export default function CaptainNotifications() {
             </h1>
 
             <p className="text-gray-400 mt-2">
-              Stay updated with your demo activity.
+              Stay updated with your account activity.
             </p>
           </div>
 
@@ -207,38 +95,16 @@ export default function CaptainNotifications() {
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-5 mb-6 flex justify-between items-center gap-3 flex-wrap">
+        {/* Notification Information */}
+        <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-5 mb-6">
           <div>
             <p className="font-semibold">
               Manage Notifications
             </p>
 
             <p className="text-gray-500 text-xs mt-1">
-              {notifications.length} demo notifications
+              {notifications.length} verified notifications
             </p>
-          </div>
-
-          <div className="flex gap-4 flex-wrap">
-            <button
-              type="button"
-              onClick={markAllRead}
-              disabled={unreadCount === 0}
-              className="flex items-center gap-2 text-cyan-400 hover:text-cyan-300 disabled:opacity-40 text-sm font-semibold"
-            >
-              <CheckCheck size={18} />
-              Mark all read
-            </button>
-
-            <button
-              type="button"
-              onClick={clearAll}
-              disabled={notifications.length === 0}
-              className="flex items-center gap-2 text-red-400 hover:text-red-300 disabled:opacity-40 text-sm font-semibold"
-            >
-              <Trash2 size={17} />
-              Clear all
-            </button>
           </div>
         </div>
 
@@ -257,81 +123,34 @@ export default function CaptainNotifications() {
               }`}
             >
               {item}
-
-              {item === "All" && ` (${notifications.length})`}
-              {item === "Unread" && ` (${unreadCount})`}
-              {item === "Read" && ` (${readCount})`}
             </button>
           ))}
         </div>
 
         {/* Notifications List */}
         <div className="space-y-3">
-          {filteredNotifications.map((item) => {
-            const Icon = icons[item.type] || Info;
+          {filteredNotifications.map((item) => (
+            <div
+              key={item.id}
+              className="bg-[#111B2B] border border-white/10 rounded-2xl p-5"
+            >
+              <div className="flex gap-4">
+                <div className="bg-cyan-400/10 text-cyan-400 p-3 rounded-xl h-fit">
+                  <Info size={22} />
+                </div>
 
-            return (
-              <div
-                key={item.id}
-                className={`bg-[#111B2B] border rounded-2xl p-5 transition ${
-                  item.read
-                    ? "border-white/10"
-                    : "border-cyan-400/30"
-                }`}
-              >
-                <div className="flex gap-4">
-                  <div className="bg-cyan-400/10 text-cyan-400 p-3 rounded-xl h-fit">
-                    <Icon size={22} />
-                  </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-bold">
+                    {item.title}
+                  </h3>
 
-                  <div className="flex-1 min-w-0">
-
-                    <div className="flex justify-between gap-3 flex-wrap">
-                      <h3 className="font-bold">
-                        {item.title}
-                      </h3>
-
-                      {!item.read && (
-                        <span className="text-xs text-cyan-400">
-                          ● New
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-gray-400 text-sm mt-2">
-                      {item.message}
-                    </p>
-
-                    <p className="text-gray-500 text-xs mt-3">
-                      {item.time}
-                    </p>
-
-                    <div className="flex gap-4 mt-4 flex-wrap">
-
-                      {!item.read && (
-                        <button
-                          type="button"
-                          onClick={() => markRead(item.id)}
-                          className="text-cyan-400 hover:text-cyan-300 text-xs font-semibold"
-                        >
-                          Mark as read
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => deleteNotification(item.id)}
-                        className="text-red-400 hover:text-red-300 text-xs font-semibold flex items-center gap-1"
-                      >
-                        <Trash2 size={13} />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
+                  <p className="text-gray-400 text-sm mt-2">
+                    {item.message}
+                  </p>
                 </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
         {/* Empty State */}
@@ -343,21 +162,21 @@ export default function CaptainNotifications() {
             />
 
             <p className="text-gray-300 font-semibold">
-              No notifications found
+              No notifications available
             </p>
 
             <p className="text-gray-500 text-sm mt-2">
-              There are no notifications in this category.
+              Verified notifications will appear here when
+              a notification system is connected.
             </p>
           </div>
         )}
 
-        {/* Demo Notice */}
+        {/* Information Notice */}
         <div className="mt-8 p-4 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04]">
           <p className="text-xs text-gray-400 text-center">
-            Demo only — notifications are sample data.
-            They are stored temporarily in this browser session
-            and are not live alerts.
+            Prototype notifications — live alerts and push
+            notifications are not currently connected.
           </p>
         </div>
 

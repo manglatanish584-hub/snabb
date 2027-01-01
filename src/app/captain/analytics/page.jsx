@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -11,85 +10,34 @@ import {
   XCircle,
   Star,
   CalendarDays,
-  Award,
+  Info,
 } from "lucide-react";
-
-const weeklyData = [
-  { day: "Mon", rides: 4 },
-  { day: "Tue", rides: 6 },
-  { day: "Wed", rides: 3 },
-  { day: "Thu", rides: 8 },
-  { day: "Fri", rides: 5 },
-  { day: "Sat", rides: 9 },
-  { day: "Sun", rides: 7 },
-];
-
-// Illustrative demo values
-const demoData = {
-  completed: 36,
-  cancelled: 6,
-  averageRating: 4.8,
-};
 
 export default function CaptainAnalytics() {
   const router = useRouter();
 
-  const analytics = useMemo(() => {
-    const totalRides =
-      demoData.completed + demoData.cancelled;
-
-    const completionRate =
-      totalRides > 0
-        ? Math.round((demoData.completed / totalRides) * 100)
-        : 0;
-
-    const cancellationRate =
-      totalRides > 0
-        ? Math.round((demoData.cancelled / totalRides) * 100)
-        : 0;
-
-    const weeklyTotal = weeklyData.reduce(
-      (sum, item) => sum + item.rides,
-      0
-    );
-
-    const highestDay = weeklyData.reduce(
-      (highest, item) =>
-        item.rides > highest.rides ? item : highest,
-      weeklyData[0]
-    );
-
-    return {
-      totalRides,
-      completionRate,
-      cancellationRate,
-      weeklyTotal,
-      highestDay,
-    };
-  }, []);
-
   const stats = [
     {
-      title: "Total Demo Rides",
-      value: analytics.totalRides,
+      title: "Total Rides",
+      value: "—",
       icon: CarFront,
       color: "text-cyan-400",
     },
     {
       title: "Completed",
-      value: demoData.completed,
+      value: "—",
       icon: CheckCircle,
       color: "text-green-400",
     },
     {
       title: "Cancelled",
-      value: demoData.cancelled,
+      value: "—",
       icon: XCircle,
       color: "text-red-400",
     },
     {
-      title: "Demo Average Rating",
-      value: demoData.averageRating.toFixed(1),
+      title: "Average Rating",
+      value: "—",
       icon: Star,
       color: "text-yellow-400",
     },
@@ -121,12 +69,12 @@ export default function CaptainAnalytics() {
             </h1>
 
             <p className="text-gray-400 mt-2">
-              Your demo performance overview.
+              Your verified performance overview.
             </p>
           </div>
 
-          <span className="w-fit px-3 py-1.5 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-xs font-bold">
-            SAMPLE DATA
+          <span className="w-fit px-3 py-1.5 rounded-full bg-yellow-400/10 border border-yellow-400/20 text-yellow-300 text-xs font-bold">
+            DATA NOT AVAILABLE
           </span>
         </div>
 
@@ -166,7 +114,7 @@ export default function CaptainAnalytics() {
               </h2>
 
               <p className="text-gray-400 text-sm mt-1">
-                Completed sample rides
+                Based on verified ride records
               </p>
             </div>
 
@@ -177,21 +125,15 @@ export default function CaptainAnalytics() {
           </div>
 
           <h3 className="text-4xl font-bold text-cyan-400 mb-4">
-            {analytics.completionRate}%
+            —
           </h3>
 
           <div className="h-3 bg-white/10 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-cyan-400 rounded-full transition-all duration-500"
-              style={{
-                width: `${analytics.completionRate}%`,
-              }}
-            />
+            <div className="h-full w-0 bg-cyan-400 rounded-full" />
           </div>
 
           <p className="text-gray-400 text-xs mt-3">
-            {demoData.completed} completed out of{" "}
-            {analytics.totalRides} sample rides.
+            Verified completed ride information is not available yet.
           </p>
         </div>
 
@@ -204,7 +146,7 @@ export default function CaptainAnalytics() {
               </h2>
 
               <p className="text-gray-400 text-sm mt-1">
-                Cancelled sample rides
+                Based on verified ride records
               </p>
             </div>
 
@@ -215,21 +157,15 @@ export default function CaptainAnalytics() {
           </div>
 
           <h3 className="text-3xl font-bold text-red-400 mb-4">
-            {analytics.cancellationRate}%
+            —
           </h3>
 
           <div className="h-3 bg-white/10 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-red-400 rounded-full transition-all duration-500"
-              style={{
-                width: `${analytics.cancellationRate}%`,
-              }}
-            />
+            <div className="h-full w-0 bg-red-400 rounded-full" />
           </div>
 
           <p className="text-gray-400 text-xs mt-3">
-            {demoData.cancelled} cancelled out of{" "}
-            {analytics.totalRides} sample rides.
+            Verified cancellation information is not available yet.
           </p>
         </div>
 
@@ -247,51 +183,36 @@ export default function CaptainAnalytics() {
               </h2>
 
               <p className="text-gray-500 text-xs mt-1">
-                Illustrative weekly ride distribution
+                Verified weekly ride records
               </p>
             </div>
           </div>
 
-          <div className="flex items-end justify-between gap-3 h-52">
-            {weeklyData.map((item) => (
-              <div
-                key={item.day}
-                className="flex-1 flex flex-col items-center gap-3 h-full justify-end"
-              >
-                <span className="text-xs text-gray-400">
-                  {item.rides}
-                </span>
+          <div className="py-12 text-center">
+            <Info
+              size={32}
+              className="text-gray-500 mx-auto mb-4"
+            />
 
-                <div
-                  className="w-full max-w-12 bg-cyan-400/80 rounded-t-lg transition-all duration-500"
-                  style={{
-                    height: `${
-                      (item.rides /
-                        Math.max(
-                          ...weeklyData.map((day) => day.rides),
-                          1
-                        )) *
-                      75
-                    }%`,
-                  }}
-                />
+            <p className="text-gray-300 font-medium">
+              No verified activity available
+            </p>
 
-                <span className="text-xs text-gray-400">
-                  {item.day}
-                </span>
-              </div>
-            ))}
+            <p className="text-gray-500 text-sm mt-2 max-w-md mx-auto">
+              Weekly analytics will appear when verified captain
+              ride records become available.
+            </p>
           </div>
 
           {/* Weekly Summary */}
-          <div className="border-t border-white/10 mt-7 pt-5 grid grid-cols-2 gap-4">
+          <div className="border-t border-white/10 mt-5 pt-5 grid grid-cols-2 gap-4">
             <div>
               <p className="text-gray-500 text-xs">
-                Weekly Demo Rides
+                Weekly Rides
               </p>
 
               <h3 className="text-2xl font-bold mt-1">
-                {analytics.weeklyTotal}
+                —
               </h3>
             </div>
 
@@ -301,22 +222,21 @@ export default function CaptainAnalytics() {
               </p>
 
               <h3 className="text-2xl font-bold mt-1 text-cyan-400">
-                {analytics.highestDay.day}
+                —
               </h3>
 
               <p className="text-gray-500 text-xs mt-1">
-                {analytics.highestDay.rides} sample rides
+                Not available
               </p>
             </div>
           </div>
         </div>
 
-        {/* Demo Notice */}
+        {/* Information Notice */}
         <div className="mt-8 p-4 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04]">
           <p className="text-xs text-gray-400 text-center">
-            Demo only — all performance numbers, ride counts
-            and ratings are illustrative sample data, not
-            actual captain performance.
+            Prototype analytics — no real ride operations,
+            ratings, or performance records are processed here.
           </p>
         </div>
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -12,9 +12,8 @@ import {
   CarFront,
   Wallet,
   MessageCircle,
-  Send,
   CircleHelp,
-  CheckCircle,
+  Info,
   Clock,
 } from "lucide-react";
 
@@ -23,36 +22,35 @@ const faqs = [
     category: "Account",
     question: "How can I update my Captain profile?",
     answer:
-      "Open My Profile from the demo dashboard and select Edit Profile to update the sample details.",
+      "Open My Profile from the Captain dashboard to review and update the profile details currently supported by the application.",
   },
   {
     category: "Account",
     question: "How can I access my Captain dashboard?",
     answer:
-      "Use the Captain demo login page and continue through the demo flow.",
+      "Use the Captain login page with your registered account details.",
   },
   {
     category: "Rides",
     question: "Where can I see my previous rides?",
     answer:
-      "Open Ride History from the demo dashboard to view sample ride records.",
+      "Open Ride History from the Captain dashboard. Ride records will appear when a verified captain-to-ride database relationship is available.",
   },
   {
     category: "Payments",
     question: "Where can I check my earnings?",
     answer:
-      "Open Earnings & Payouts to see the sample weekly earnings breakdown.",
+      "Open Earnings & Payouts. Verified earnings are not currently available in this prototype.",
   },
   {
     category: "Rides",
     question: "Are these real ride requests?",
     answer:
-      "No. This is a demo application. Ride requests and ride records shown here are sample data.",
+      "No. Snabb is currently a prototype. It does not provide real-world ride dispatch or commercial ride operations.",
   },
 ];
 
 const categories = ["All", "Account", "Rides", "Payments"];
-const STORAGE_KEY = "snabb_demo_support_requests";
 
 const helpCards = [
   { name: "Account Help", icon: UserRound, category: "Account" },
@@ -65,72 +63,11 @@ export default function CaptainSupport() {
 
   const [activeFaq, setActiveFaq] = useState(null);
   const [category, setCategory] = useState("All");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  const [requests, setRequests] = useState([]);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // Load demo requests
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-
-        if (Array.isArray(parsed)) {
-          setRequests(parsed);
-        }
-      }
-    } catch {
-      console.error("Unable to load demo support requests.");
-    } finally {
-      setIsLoaded(true);
-    }
-  }, []);
-
-  // Save demo requests
-  useEffect(() => {
-    if (!isLoaded) return;
-
-    try {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(requests)
-      );
-    } catch {
-      console.error("Unable to save demo support requests.");
-    }
-  }, [requests, isLoaded]);
 
   const filteredFaqs =
     category === "All"
       ? faqs
       : faqs.filter((faq) => faq.category === category);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    const cleanSubject = subject.trim();
-    const cleanMessage = message.trim();
-
-    if (!cleanSubject || !cleanMessage) return;
-
-    const newRequest = {
-      id: Date.now(),
-      subject: cleanSubject,
-      message: cleanMessage,
-      date: new Date().toLocaleString("en-IN"),
-      status: "Demo Submitted",
-    };
-
-    setRequests((prev) => [newRequest, ...prev]);
-
-    setSubject("");
-    setMessage("");
-    setSubmitted(true);
-  };
 
   return (
     <main className="min-h-screen bg-[#070B14] text-white px-5 py-8 md:px-10">
@@ -162,7 +99,8 @@ export default function CaptainSupport() {
           </h1>
 
           <p className="text-gray-400 mt-3 max-w-xl">
-            Find answers and explore the Snabb Captain demo help center.
+            Find answers to common questions about your Snabb
+            Captain account and prototype features.
           </p>
         </div>
 
@@ -264,13 +202,9 @@ export default function CaptainSupport() {
                     </div>
 
                     {isOpen ? (
-                      <ChevronUp
-                        className="text-cyan-400 shrink-0"
-                      />
+                      <ChevronUp className="text-cyan-400 shrink-0" />
                     ) : (
-                      <ChevronDown
-                        className="text-cyan-400 shrink-0"
-                      />
+                      <ChevronDown className="text-cyan-400 shrink-0" />
                     )}
                   </button>
 
@@ -299,98 +233,27 @@ export default function CaptainSupport() {
               </h2>
 
               <p className="text-gray-500 text-xs mt-1">
-                Create a sample support request.
+                Support request submission is not connected yet.
               </p>
             </div>
           </div>
 
-          {submitted ? (
-            <div className="bg-green-400/10 border border-green-400/20 rounded-xl p-5">
-              <CheckCircle
-                className="text-green-400 mb-3"
-                size={28}
-              />
+          <div className="bg-cyan-400/[0.04] border border-cyan-400/15 rounded-xl p-5">
+            <Info
+              className="text-cyan-400 mb-3"
+              size={27}
+            />
 
-              <p className="text-green-400 font-semibold">
-                Demo request submitted!
-              </p>
+            <p className="text-gray-200 font-semibold">
+              Support system setup pending
+            </p>
 
-              <p className="text-gray-400 text-sm mt-2">
-                Your sample request has been saved in this browser
-                session. No support team was contacted.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setSubmitted(false)}
-                className="text-cyan-400 text-sm font-semibold mt-4"
-              >
-                Submit another request
-              </button>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-5"
-            >
-              <div>
-                <label
-                  htmlFor="support-subject"
-                  className="text-sm text-gray-400 block mb-2"
-                >
-                  Subject
-                </label>
-
-                <input
-                  id="support-subject"
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Enter your query subject"
-                  maxLength={100}
-                  required
-                  className="w-full bg-[#070B14] border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-cyan-400 transition"
-                />
-
-                <p className="text-gray-500 text-xs text-right mt-1">
-                  {subject.length}/100
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="support-message"
-                  className="text-sm text-gray-400 block mb-2"
-                >
-                  Message
-                </label>
-
-                <textarea
-                  id="support-message"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Describe your query..."
-                  rows={4}
-                  maxLength={1000}
-                  required
-                  className="w-full bg-[#070B14] border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-cyan-400 resize-none transition"
-                />
-
-                <p className="text-gray-500 text-xs text-right mt-1">
-                  {message.length}/1000
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={!subject.trim() || !message.trim()}
-                className="flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed text-[#07111E] font-bold px-6 py-3 rounded-xl transition"
-              >
-                <Send size={17} />
-                Submit Demo Request
-              </button>
-            </form>
-          )}
+            <p className="text-gray-400 text-sm mt-2 leading-6">
+              A support request database and secure submission
+              flow have not been configured yet. This form will
+              become available after that setup is completed.
+            </p>
+          </div>
         </section>
 
         {/* Request History */}
@@ -402,57 +265,32 @@ export default function CaptainSupport() {
             />
 
             <h2 className="text-xl font-bold">
-              Demo Request History
+              Support Request History
             </h2>
           </div>
 
-          {requests.length === 0 ? (
-            <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-7 text-center">
-              <MessageCircle
-                className="text-gray-500 mx-auto mb-3"
-                size={30}
-              />
+          <div className="bg-[#111B2B] border border-white/10 rounded-2xl p-7 text-center">
+            <MessageCircle
+              className="text-gray-500 mx-auto mb-3"
+              size={30}
+            />
 
-              <p className="text-gray-400 text-sm">
-                No demo support requests yet.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {requests.map((request) => (
-                <div
-                  key={request.id}
-                  className="bg-[#111B2B] border border-white/10 rounded-xl p-5"
-                >
-                  <div className="flex justify-between gap-3 flex-wrap">
-                    <h3 className="font-semibold">
-                      {request.subject}
-                    </h3>
+            <p className="text-gray-300 font-semibold">
+              Support history is not connected
+            </p>
 
-                    <span className="text-xs text-cyan-400">
-                      {request.status}
-                    </span>
-                  </div>
-
-                  <p className="text-gray-400 text-sm mt-3 whitespace-pre-wrap">
-                    {request.message}
-                  </p>
-
-                  <p className="text-gray-500 text-xs mt-3">
-                    {request.date}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
+            <p className="text-gray-500 text-sm mt-2">
+              Submitted requests will appear here after the
+              support database is configured.
+            </p>
+          </div>
         </section>
 
-        {/* Demo Notice */}
+        {/* Information Notice */}
         <div className="mt-8 p-4 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04]">
           <p className="text-xs text-gray-400 text-center">
-            Demo only — support requests are stored temporarily
-            in this browser session. They are not sent to a
-            real support team or stored on a server.
+            Prototype support center — no support requests are
+            currently submitted or stored.
           </p>
         </div>
 

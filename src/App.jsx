@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect } from "react";
@@ -19,12 +20,12 @@ import DriverDashboard from "./pages/DriverDashboard";
 import RiderDashboard from "./pages/RiderDashboard";
 import RiderSettings from "./pages/RiderSettings";
 import RiderProfile from "./pages/RiderProfile";
+
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./contexts/AuthContext";
 
 import "leaflet/dist/leaflet.css";
 
-// Scroll to top on route change
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
@@ -40,7 +41,6 @@ function ScrollToTop() {
   return null;
 }
 
-// Main application routes
 function AppContent() {
   return (
     <>
@@ -57,7 +57,6 @@ function AppContent() {
           <Route path="/login" element={<Login />} />
 
           {/* Rider */}
-          
           <Route
             path="/rider"
             element={
@@ -94,12 +93,27 @@ function AppContent() {
             }
           />
 
+          {/* Booking */}
           <Route path="/book" element={<Home />} />
 
-          {/* Captain / Driver Demo */}
+          {/* Captain Dashboard */}
+          <Route
+            path="/captain/dashboard"
+            element={
+              <ProtectedRoute>
+                <DriverDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Legacy Driver Route */}
           <Route
             path="/driver"
-            element={<DriverDashboard />}
+            element={
+              <ProtectedRoute>
+                <DriverDashboard />
+              </ProtectedRoute>
+            }
           />
 
           {/* Services */}
@@ -116,7 +130,6 @@ function AppContent() {
   );
 }
 
-// Root application
 function App() {
   return (
     <AuthProvider>
